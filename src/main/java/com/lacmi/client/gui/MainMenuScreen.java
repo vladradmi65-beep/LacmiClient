@@ -39,7 +39,6 @@ public final class MainMenuScreen extends Screen {
         drawMenuButton(context, firstX, firstY + 62, buttonWidth, buttonHeight, "Options", mouseX, mouseY);
         drawMenuButton(context, secondX, firstY + 62, buttonWidth, buttonHeight, "Client modules", mouseX, mouseY);
         LacmiRender2D.text(context, textRenderer, "LACMI CLIENT  •  FOUNDATION BUILD", x + 26, y + panelHeight - 30, 0xFF73809B);
-        super.render(context, mouseX, mouseY, delta);
     }
 
     private void drawMenuButton(DrawContext context, int x, int y, int w, int h, String label, int mouseX, int mouseY) {
