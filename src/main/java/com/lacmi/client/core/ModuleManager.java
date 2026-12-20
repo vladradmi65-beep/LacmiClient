@@ -50,7 +50,7 @@ public final class ModuleManager {
                 "Show the current frame rate.",
                 ModuleCategory.RENDER,
                 true,
-                true
+                false
         ));
 
         register(new Module(

@@ -65,8 +65,8 @@ A client-side Fabric mod for Minecraft 1.21.4.
 - TriggerBot, AimAssist and KillAura remain non-functional placeholders.
 
 ### HUD
-- Lacmi watermark.
-- FPS.
+- Lacmi watermark with FPS and ping.
+- Optional standalone FPS panel (off by default to avoid duplicate FPS display).
 - Coordinates.
 - Totem counter.
 - TargetHUD shows the living entity under the crosshair, current health and distance.
@@ -85,9 +85,9 @@ Move a HUD element from chat:
 /lacmi hud set totems 12 80
 /lacmi hud set target 12 112
 /lacmi hud set armor 300 690
-/lacmi hud set inventory 12 145
-/lacmi hud set potions 12 174
-/lacmi hud set cooldowns 12 245
+/lacmi hud set inventory 12 176
+/lacmi hud set potions 12 202
+/lacmi hud set cooldowns 12 284
 /lacmi hud reset
 ```
 

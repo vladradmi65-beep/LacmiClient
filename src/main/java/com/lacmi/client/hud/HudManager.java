@@ -190,14 +190,14 @@ public final class HudManager {
         drawTextPanel(
                 context, client, value,
                 HudConfig.getX("inventory", 8),
-                HudConfig.getY("inventory", 146),
+                HudConfig.getY("inventory", 176),
                 20, 0xFFE8ECF7
         );
     }
 
     private static void drawPotionHud(DrawContext context, MinecraftClient client) {
         int x = HudConfig.getX("potions", 8);
-        int y = HudConfig.getY("potions", 174);
+        int y = HudConfig.getY("potions", 202);
         int rows = Math.min(5, client.player.getStatusEffects().size());
         int height = Math.max(22, rows * 13 + 9);
 
@@ -241,7 +241,7 @@ public final class HudManager {
         drawTextPanel(
                 context, client, value,
                 HudConfig.getX("cooldowns", 8),
-                HudConfig.getY("cooldowns", 242),
+                HudConfig.getY("cooldowns", 284),
                 20, 0xFFB8C5E0
         );
     }
