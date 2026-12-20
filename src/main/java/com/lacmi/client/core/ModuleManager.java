@@ -91,23 +91,85 @@ public final class ModuleManager {
 
         register(cropEsp3D);
 
-        register(new Module(
+        Module ambience = new Module(
                 "ambience",
                 "Ambience",
-                "World colour and time presentation.",
+                "Apply a client-side brightness override while enabled.",
                 ModuleCategory.RENDER,
-                false,
+                true,
                 false
+        );
+
+        ambience.addSetting(new NumberSetting(
+                "brightness",
+                "Brightness",
+                "Client gamma value applied while Ambience is enabled.",
+                12.0D,
+                1.0D,
+                16.0D,
+                1.0D
         ));
 
-        register(new Module(
+        register(ambience);
+
+        Module customHand = new Module(
                 "custom_hand",
                 "CustomHand",
-                "First-person hand rendering options.",
+                "Scale and horizontally offset the first-person item render.",
                 ModuleCategory.RENDER,
-                false,
+                true,
                 false
+        );
+
+        customHand.addSetting(new NumberSetting(
+                "scale",
+                "Hand scale",
+                "Scale of the rendered first-person hand and held item.",
+                1.0D,
+                0.70D,
+                1.30D,
+                0.05D
         ));
+
+        customHand.addSetting(new NumberSetting(
+                "horizontal_offset",
+                "Horizontal offset",
+                "Small left-right offset for the first-person hand render.",
+                0.0D,
+                -0.20D,
+                0.20D,
+                0.05D
+        ));
+
+        register(customHand);
+
+        Module entityEsp = new Module(
+                "entity_esp_3d",
+                "EntityESP3D",
+                "Draw depth-tested 3D outlines around nearby living entities.",
+                ModuleCategory.RENDER,
+                true,
+                false
+        );
+
+        entityEsp.addSetting(new NumberSetting(
+                "range",
+                "Render range",
+                "Maximum distance for entity outline rendering.",
+                32.0D,
+                8.0D,
+                64.0D,
+                4.0D
+        ));
+
+        entityEsp.addSetting(new BooleanSetting(
+                "players_only",
+                "Players only",
+                "Only outline other players when enabled.",
+                true
+        ));
+
+        register(entityEsp);
     }
 
     private static void registerMiscModules() {
@@ -174,32 +236,92 @@ public final class ModuleManager {
     }
 
     private static void registerCombatModules() {
-        register(new Module(
+        Module triggerBot = new Module(
                 "trigger_bot",
                 "TriggerBot",
-                "Combat module planned for a later stage.",
+                "Attacks a player under the crosshair when the attack key is held.",
                 ModuleCategory.COMBAT,
-                false,
+                true,
                 false
+        );
+
+        triggerBot.addSetting(new NumberSetting(
+                "range",
+                "Attack range",
+                "Maximum distance to the crosshair target.",
+                3.5D,
+                2.0D,
+                5.0D,
+                0.5D
         ));
 
-        register(new Module(
+        triggerBot.addSetting(new BooleanSetting(
+                "require_attack_key",
+                "Require attack key",
+                "Only trigger while the normal attack button is held.",
+                true
+        ));
+
+        register(triggerBot);
+
+        Module aimAssist = new Module(
                 "aim_assist",
                 "AimAssist",
-                "Combat module planned for a later stage.",
+                "Gently adjusts view rotation toward a visible nearby player.",
                 ModuleCategory.COMBAT,
-                false,
+                true,
                 false
+        );
+
+        aimAssist.addSetting(new NumberSetting(
+                "range",
+                "Target range",
+                "Maximum distance used to find an aim target.",
+                4.5D,
+                2.0D,
+                6.0D,
+                0.5D
         ));
 
-        register(new Module(
+        aimAssist.addSetting(new NumberSetting(
+                "strength",
+                "Aim strength",
+                "Maximum rotation change in degrees per client tick.",
+                2.5D,
+                0.5D,
+                8.0D,
+                0.5D
+        ));
+
+        register(aimAssist);
+
+        Module killAura = new Module(
                 "kill_aura",
                 "KillAura",
-                "Combat module planned for a later stage.",
+                "Attacks the nearest visible player using normal attack cooldowns.",
                 ModuleCategory.COMBAT,
-                false,
+                true,
                 false
+        );
+
+        killAura.addSetting(new NumberSetting(
+                "range",
+                "Attack range",
+                "Maximum distance to a target player.",
+                3.2D,
+                2.0D,
+                4.5D,
+                0.2D
         ));
+
+        killAura.addSetting(new BooleanSetting(
+                "require_attack_key",
+                "Require attack key",
+                "Only attack while the normal attack button is held.",
+                true
+        ));
+
+        register(killAura);
     }
 
     private static void registerPlayerModules() {

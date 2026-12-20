@@ -3,8 +3,10 @@ package com.lacmi.client;
 import com.lacmi.client.config.HudConfig;
 import com.lacmi.client.config.ServerHelperConfig;
 import com.lacmi.client.core.ModuleManager;
+import com.lacmi.client.feature.combat.CombatFeatureController;
 import com.lacmi.client.feature.misc.EventHelper;
 import com.lacmi.client.feature.player.PlayerFeatureController;
+import com.lacmi.client.feature.render.VisualFeatureController;
 import com.lacmi.client.feature.pve.PveFeatureController;
 import com.lacmi.client.feature.pve.ResourceAutomationController;
 import com.lacmi.client.render.CropESP3D;
@@ -74,6 +76,8 @@ public final class LacmiClient implements ClientModInitializer {
             PlayerFeatureController.tick(client);
             PveFeatureController.tick(client);
             ResourceAutomationController.tick(client);
+            CombatFeatureController.tick(client);
+            VisualFeatureController.tick(client);
             CropESP3D.tick(client);
         });
     }

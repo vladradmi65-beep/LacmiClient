@@ -5,7 +5,8 @@
   "refmap": "lacmi.refmap.json",
   "client": [
     "ScreenAccessor",
-    "TitleScreenMixin"
+    "TitleScreenMixin",
+    "CustomHandMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -27,10 +27,12 @@ A client-side Fabric mod for Minecraft 1.21.4.
 - AntiAFK performs an occasional idle jump on a configurable timer and can be set to run only while movement keys are idle.
 - Fly enables the standard Minecraft flight ability only when the game or server has already set `allowFlying`; it does not grant flight permissions.
 
-### Render 3D
+### Render
 - CropESP3D draws depth-tested 3D outline boxes around nearby mature vanilla crops.
-- The scan range can be configured in the Render tab.
-- The 3D outlines use the regular world depth test and do not render through walls.
+- EntityESP3D draws depth-tested boxes around nearby players, or living entities when Players Only is disabled.
+- Ambience applies a configurable client gamma value and restores the previous gamma when turned off.
+- CustomHand scales and horizontally offsets the first-person held item render.
+- World overlays use Fabric's AFTER_ENTITIES render callback and the normal depth-tested line layer; boxes are occluded by terrain.
 
 ### PVE
 - AutoMine continuously mines the block under the crosshair and supports an optional require-attack-key setting.
@@ -54,6 +56,13 @@ A client-side Fabric mod for Minecraft 1.21.4.
 - List a profile's shortcuts with `/lacmi helper list funtime`.
 - Profile shortcuts are stored in `config/lacmi-server-helpers.properties`; no unknown server-specific commands are assumed.
 
+### Combat
+- TriggerBot attacks a visible player under the crosshair when the normal attack key is held.
+- AimAssist smoothly adjusts the view toward a visible nearby player while the attack key is held.
+- KillAura targets the nearest visible player in range and attacks while the normal attack key is held.
+- Combat helpers use the normal client interaction manager and vanilla attack cooldown. They do not bypass server checks or send custom combat packets.
+- All Combat modules are disabled by default.
+
 ### HUD
 - Lacmi watermark.
 - FPS.
@@ -75,10 +84,8 @@ Move a HUD element from chat:
 Each module can expose strongly typed Boolean or Number settings. Up to two settings are shown in its Click GUI card; click the left or right side of a setting row to adjust it.
 
 ## Planned
-- Server-specific Funtime, HolyWorld and ReallyWorld utilities.
-- Additional Render options.
-- Combat modules.
-- Additional PvE helpers.
+- Stage 6: additional visuals drawn through the project's own Lacmi 2D renderer.
+- Stage 7: full feature and rendering checks plus the New Year theme and seasonal effects.
 
 ## Build
 

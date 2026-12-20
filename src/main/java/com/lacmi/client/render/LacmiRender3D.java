@@ -1,6 +1,8 @@
 package com.lacmi.client.render;
 
 import com.lacmi.client.core.ModuleManager;
+import com.lacmi.client.setting.BooleanSetting;
+import com.lacmi.client.setting.NumberSetting;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.block.BlockState;
@@ -10,18 +12,21 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.VertexRendering;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * Shared world-space renderer for LacmiClient.
+ * Shared Minecraft world renderer used by LacmiClient Render modules.
  *
- * This is a dedicated 3D path. It runs from Fabric's AFTER_ENTITIES world
- * render event and uses the current world matrices and vertex consumers.
+ * This is the vanilla world-render pass (stage 5). The following project
+ * stage will add additional visuals to the separate Lacmi 2D drawing layer.
  *
- * RenderLayer.getLines() keeps the standard world depth test enabled, so
- * mature crop outlines are occluded by terrain instead of showing through
+ * The line layer keeps the normal depth test enabled. Entity boxes and crop
+ * outlines are occluded by solid terrain rather than being forced through
  * walls.
  */
 public final class LacmiRender3D {
@@ -40,11 +45,12 @@ public final class LacmiRender3D {
     }
 
     private static void renderWorld(WorldRenderContext context) {
-        if (!ModuleManager.isEnabled("crop_esp_3d")) {
-            return;
-        }
+        boolean renderCrops = ModuleManager.isEnabled("crop_esp_3d");
+        boolean renderEntities = ModuleManager.isEnabled("entity_esp_3d");
 
-        if (context.world() == null || context.camera() == null) {
+        if ((!renderCrops && !renderEntities)
+                || context.world() == null
+                || context.camera() == null) {
             return;
         }
 
@@ -52,10 +58,6 @@ public final class LacmiRender3D {
         VertexConsumerProvider consumers = context.consumers();
 
         if (matrices == null || consumers == null) {
-            return;
-        }
-
-        if (CropESP3D.getVisibleCrops().isEmpty()) {
             return;
         }
 
@@ -70,12 +72,16 @@ public final class LacmiRender3D {
         );
 
         try {
-            for (BlockPos position : CropESP3D.getVisibleCrops()) {
-                drawMatureCropOutline(
+            if (renderCrops) {
+                renderMatureCrops(context, matrices, lineConsumer);
+            }
+
+            if (renderEntities) {
+                renderLivingEntityBoxes(
                         context,
                         matrices,
                         lineConsumer,
-                        position
+                        cameraPosition
                 );
             }
         } finally {
@@ -83,53 +89,104 @@ public final class LacmiRender3D {
         }
     }
 
-    private static void drawMatureCropOutline(
+    private static void renderMatureCrops(
+            WorldRenderContext context,
+            MatrixStack matrices,
+            VertexConsumer lineConsumer
+    ) {
+        for (BlockPos position : CropESP3D.getVisibleCrops()) {
+            BlockState state = context.world().getBlockState(position);
+
+            if (!(state.getBlock() instanceof CropBlock cropBlock)
+                    || !cropBlock.isMature(state)) {
+                continue;
+            }
+
+            Box localBounds = state
+                    .getOutlineShape(context.world(), position)
+                    .getBoundingBox();
+
+            if (localBounds.getLengthX() <= 0.0D
+                    || localBounds.getLengthY() <= 0.0D
+                    || localBounds.getLengthZ() <= 0.0D) {
+                continue;
+            }
+
+            Box worldBounds = localBounds.offset(
+                    position.getX(),
+                    position.getY(),
+                    position.getZ()
+            );
+
+            VertexRendering.drawBox(
+                    matrices,
+                    lineConsumer,
+                    worldBounds,
+                    0.42F,
+                    0.92F,
+                    0.62F,
+                    0.95F
+            );
+        }
+    }
+
+    private static void renderLivingEntityBoxes(
             WorldRenderContext context,
             MatrixStack matrices,
             VertexConsumer lineConsumer,
-            BlockPos position
+            Vec3d cameraPosition
     ) {
-        BlockState state = context.world().getBlockState(position);
+        double range = ModuleManager
+                .getNumberSetting("entity_esp_3d", "range")
+                .map(NumberSetting::getValue)
+                .orElse(32.0D);
 
-        if (!(state.getBlock() instanceof CropBlock cropBlock)) {
-            return;
+        boolean playersOnly = ModuleManager
+                .getBooleanSetting("entity_esp_3d", "players_only")
+                .map(BooleanSetting::getValue)
+                .orElse(true);
+
+        double rangeSquared = range * range;
+
+        for (Entity entity : context.world().getEntities()) {
+            if (!(entity instanceof LivingEntity livingEntity)
+                    || !livingEntity.isAlive()
+                    || livingEntity.isRemoved()
+                    || entity == context.camera().getFocusedEntity()) {
+                continue;
+            }
+
+            if (playersOnly && !(entity instanceof PlayerEntity)) {
+                continue;
+            }
+
+            if (entity.squaredDistanceTo(cameraPosition) > rangeSquared) {
+                continue;
+            }
+
+            Box bounds = entity.getBoundingBox().expand(0.035D);
+
+            if (entity instanceof PlayerEntity) {
+                VertexRendering.drawBox(
+                        matrices,
+                        lineConsumer,
+                        bounds,
+                        0.98F,
+                        0.32F,
+                        0.38F,
+                        0.96F
+                );
+            } else {
+                VertexRendering.drawBox(
+                        matrices,
+                        lineConsumer,
+                        bounds,
+                        0.35F,
+                        0.72F,
+                        1.0F,
+                        0.92F
+                );
+            }
         }
-
-        if (!cropBlock.isMature(state)) {
-            return;
-        }
-
-        Box localBounds = state
-                .getOutlineShape(context.world(), position)
-                .getBoundingBox();
-
-        if (localBounds.getLengthX() <= 0.0D
-                || localBounds.getLengthY() <= 0.0D
-                || localBounds.getLengthZ() <= 0.0D) {
-            return;
-        }
-
-        double minX = position.getX() + localBounds.minX;
-        double minY = position.getY() + localBounds.minY;
-        double minZ = position.getZ() + localBounds.minZ;
-
-        double maxX = position.getX() + localBounds.maxX;
-        double maxY = position.getY() + localBounds.maxY;
-        double maxZ = position.getZ() + localBounds.maxZ;
-
-        VertexRendering.drawBox(
-                matrices,
-                lineConsumer,
-                minX,
-                minY,
-                minZ,
-                maxX,
-                maxY,
-                maxZ,
-                0.42F,
-                0.92F,
-                0.62F,
-                0.95F
-        );
     }
 }
