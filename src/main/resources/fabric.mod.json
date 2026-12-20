@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "lacmi_client",
+  "version": "\${version}",
+  "name": "LacmiClient",
+  "description": "A client-side Fabric project with a custom HUD and Click GUI.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.lacmi.client.LacmiClient"
+    ]
+  },
+  "mixins": [
+    "lacmi.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
