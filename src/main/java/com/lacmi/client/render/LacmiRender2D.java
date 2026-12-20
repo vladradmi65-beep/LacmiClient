@@ -49,9 +49,13 @@ public final class LacmiRender2D {
             int right
     ) {
         if (width <= 0 || height <= 0) return;
-        for (int offset = 0; offset < width; offset++) {
-            float ratio = width <= 1 ? 0.0F : (float) offset / (float) (width - 1);
-            context.fill(x + offset, y, x + offset + 1, y + height, mix(left, right, ratio));
+        int segments = Math.min(24, width);
+        int segmentWidth = Math.max(1, (int) Math.ceil(width / (double) segments));
+        for (int segment = 0; segment < segments; segment++) {
+            int startX = x + segment * segmentWidth;
+            int endX = Math.min(x + width, startX + segmentWidth);
+            float ratio = segments <= 1 ? 0.0F : (float) segment / (float) (segments - 1);
+            context.fill(startX, y, endX, y + height, mix(left, right, ratio));
         }
     }
 

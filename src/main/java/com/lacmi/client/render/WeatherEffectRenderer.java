@@ -102,7 +102,7 @@ public final class WeatherEffectRenderer {
             boolean blizzard
     ) {
         int count = Math.max(20, Math.min(MAX_SCREEN_PARTICLES,
-                (int) Math.round((blizzard ? 150.0D : 72.0D) * intensity)));
+                (int) Math.round((blizzard ? 88.0D : 48.0D) * intensity)));
         double time = ticks;
         int color = blizzard ? 0xCFEFFFFF : 0xBFEAF7FF;
 
@@ -133,7 +133,7 @@ public final class WeatherEffectRenderer {
     ) {
         if (thunder) context.fill(0, 0, width, height, 0x10101B33);
 
-        int count = Math.max(30, Math.min(200, (int) Math.round(120.0D * intensity)));
+        int count = Math.max(30, Math.min(140, (int) Math.round(90.0D * intensity)));
         for (int index = 0; index < count; index++) {
             double seedX = fraction(Math.sin(index * 81.13D + 17.0D) * 19341.171D);
             double seedY = fraction(Math.sin(index * 17.71D + 91.0D) * 31817.217D);
