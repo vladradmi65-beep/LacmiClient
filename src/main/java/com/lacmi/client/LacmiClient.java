@@ -336,8 +336,11 @@ public final class LacmiClient implements ClientModInitializer {
         }
 
         if (!ModuleManager.isEnabled(moduleId)) {
+            String helperName = moduleId.equals("server_helper")
+                    ? "UniversalServerHelper"
+                    : profile + "Helper";
             source.sendFeedback(Text.literal(
-                    "Enable " + profile + "Helper in the Misc tab first."
+                    "Enable " + helperName + " in the Misc tab first."
             ));
 
             return 0;
