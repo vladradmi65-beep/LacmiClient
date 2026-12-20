@@ -21,8 +21,8 @@ public final class ClickGuiScreen extends Screen {
     private static final int PANEL_WIDTH = 700;
     private static final int PANEL_HEIGHT = 410;
     private static final int SIDEBAR_WIDTH = 142;
-    private static final int CARD_HEIGHT = 68;
-    private static final int CARD_SPACING = 77;
+    private static final int CARD_HEIGHT = 80;
+    private static final int CARD_SPACING = 85;
 
     private ModuleCategory selectedCategory = ModuleCategory.RENDER;
 
@@ -234,43 +234,46 @@ public final class ClickGuiScreen extends Screen {
                 0xFF9AA7BF
         );
 
-        drawFirstSetting(context, module, x, y);
+        drawSettings(context, module, x, y);
     }
 
-    private void drawFirstSetting(
+    private void drawSettings(
             DrawContext context,
             Module module,
             int x,
             int y
     ) {
-        if (module.getSettings().isEmpty()) {
-            return;
+        List<ModuleSetting> settings = module.getSettings();
+        int visibleSettings = Math.min(settings.size(), 2);
+
+        for (int settingIndex = 0; settingIndex < visibleSettings; settingIndex++) {
+            ModuleSetting setting = settings.get(settingIndex);
+            String settingText = setting.getName() + ": " + setting.getDisplayValue();
+
+            if (textRenderer.getWidth(settingText) > cardWidth - 48) {
+                settingText = textRenderer.trimToWidth(settingText, cardWidth - 54) + "...";
+            }
+
+            int settingY = y + 47 + (settingIndex * 14);
+
+            LacmiRender2D.text(
+                    context,
+                    textRenderer,
+                    settingText,
+                    x + 12,
+                    settingY,
+                    0xFFB8C5E0
+            );
+
+            LacmiRender2D.text(
+                    context,
+                    textRenderer,
+                    "‹  ›",
+                    x + cardWidth - 28,
+                    settingY,
+                    0xFF8EA2FF
+            );
         }
-
-        ModuleSetting setting = module.getSettings().get(0);
-        String settingText = setting.getName() + ": " + setting.getDisplayValue();
-
-        if (textRenderer.getWidth(settingText) > cardWidth - 24) {
-            settingText = textRenderer.trimToWidth(settingText, cardWidth - 30) + "...";
-        }
-
-        LacmiRender2D.text(
-                context,
-                textRenderer,
-                settingText,
-                x + 12,
-                y + 49,
-                0xFFB8C5E0
-        );
-
-        LacmiRender2D.text(
-                context,
-                textRenderer,
-                "‹  ›",
-                x + cardWidth - 28,
-                y + 49,
-                0xFF8EA2FF
-        );
     }
 
     @Override
@@ -320,8 +323,11 @@ public final class ClickGuiScreen extends Screen {
                 return true;
             }
 
-            if (!module.getSettings().isEmpty()) {
-                ModuleSetting setting = module.getSettings().get(0);
+            int settingIndex = (int) ((mouseY - (y + 45)) / 14.0D);
+            List<ModuleSetting> settings = module.getSettings();
+
+            if (settingIndex >= 0 && settingIndex < Math.min(settings.size(), 2)) {
+                ModuleSetting setting = settings.get(settingIndex);
                 int direction = mouseX < x + (cardWidth / 2) ? -1 : 1;
                 setting.adjust(direction);
             }

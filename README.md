@@ -56,7 +56,7 @@ Move a HUD element from chat:
 ```
 
 ### Settings
-Each module can expose strongly typed Boolean or Number settings. The first setting is shown in its Click GUI card; click the left or right side of the setting row to adjust it.
+Each module can expose strongly typed Boolean or Number settings. Up to two settings are shown in its Click GUI card; click the left or right side of a setting row to adjust it.
 
 ## Planned
 - Server-specific Funtime, HolyWorld and ReallyWorld utilities.
