@@ -9,17 +9,32 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
+/**
+ * Persistent positions for the LacmiClient HUD elements.
+ *
+ * This configuration is intentionally separate from Minecraft's options
+ * file so moving a Lacmi overlay never changes the user's vanilla settings.
+ */
 public final class HudConfig {
     private static final Properties VALUES = new Properties();
+
     private static Path file;
 
     private HudConfig() {
     }
 
     public static void load() {
-        file = MinecraftClient.getInstance().runDirectory.toPath().resolve("config").resolve("lacmi-client-hud.properties");
+        file = MinecraftClient.getInstance()
+                .runDirectory
+                .toPath()
+                .resolve("config")
+                .resolve("lacmi-client-hud.properties");
+
+        VALUES.clear();
+
         try {
             Files.createDirectories(file.getParent());
+
             if (Files.exists(file)) {
                 try (InputStream input = Files.newInputStream(file)) {
                     VALUES.load(input);
@@ -46,11 +61,15 @@ public final class HudConfig {
         }
     }
 
-    public static void setPosition(String id, int x, int y) {
-        if (!id.equals("watermark") && !id.equals("fps") && !id.equals("coords")) return;
+    public static boolean setPosition(String id, int x, int y) {
+        if (!isKnownHudElement(id)) {
+            return false;
+        }
+
         VALUES.setProperty(id + ".x", Integer.toString(Math.max(0, x)));
         VALUES.setProperty(id + ".y", Integer.toString(Math.max(0, y)));
         save();
+        return true;
     }
 
     public static void reset() {
@@ -58,10 +77,21 @@ public final class HudConfig {
         save();
     }
 
+    private static boolean isKnownHudElement(String id) {
+        return "watermark".equals(id)
+                || "fps".equals(id)
+                || "coords".equals(id)
+                || "totems".equals(id);
+    }
+
     private static void save() {
-        if (file == null) return;
+        if (file == null) {
+            return;
+        }
+
         try {
             Files.createDirectories(file.getParent());
+
             try (OutputStream output = Files.newOutputStream(file)) {
                 VALUES.store(output, "LacmiClient HUD positions");
             }

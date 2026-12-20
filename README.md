@@ -1,31 +1,75 @@
 # LacmiClient
 
-A client-side Fabric mod scaffold for Minecraft 1.21.4.
+A client-side Fabric mod for Minecraft 1.21.4.
 
-## Stack
+## Development stack
+
 - Minecraft 1.21.4
 - Fabric Loader 0.16.10
 - Fabric API 0.119.4+1.21.4
-- Yarn 1.21.4+build.8
+- Yarn mappings 1.21.4+build.8
 - Java 21
 - Fabric Loom 1.9.2
+- Gradle 8.12
 
-## Current foundation
-- LacmiClient bootstrap and Right Shift keybind
-- DropDown-style Click GUI with Render, Misc, Combat, Player and PVE categories
-- Custom iOS-inspired Lacmi main menu, accessible from the vanilla title screen
-- Lightweight custom 2D drawing facade (no blur pass)
-- Watermark, FPS and coordinates HUD
-- HUD positioning commands:
-  - /lacmi hud set watermark 12 12
-  - /lacmi hud set fps 12 34
-  - /lacmi hud set coords 12 56
-  - /lacmi hud reset
+## Current features
 
-The Combat, PVE, server-helper and advanced Player entries are registered as planned modules. Their toggles are intentionally disabled until each feature has a proper implementation and testing.
+### Foundation
+- Module registry grouped into Render, Misc, Combat, Player and PVE.
+- DropDown-style Click GUI opened with Right Shift.
+- Opaque custom interface; no blur pass is rendered behind the menu.
+- iOS-inspired Lacmi main menu accessible from the title screen.
+- Shared 2D drawing facade in `LacmiRender2D`.
+
+### Player
+- AutoSprint with configurable ground-only and item-use conditions.
+- Planned AntiAFK and Fly modules remain disabled until implemented.
+
+### PVE
+- DurabilityAlert checks the player's inventory and warns when a damageable item is close to breaking.
+- LowHealthAlert warns when health crosses the configured threshold.
+- FoodAlert warns when hunger crosses the configured threshold.
+- CropAdvisor counts mature vanilla crops in a configurable radius without harvesting or modifying blocks.
+- AutoMine, AutoFarm and Nuker remain planned modules; they are not presented as working features.
+
+### Misc
+- QuickCommands module.
+- `/lacmi helper event` sends the server command `/event` once when requested.
+- `/lacmi helper help` shows the available shortcut.
+- No repeating command loop is used.
+
+### HUD
+- Lacmi watermark.
+- FPS.
+- Coordinates.
+- Totem counter.
+- Position data is saved in `config/lacmi-client-hud.properties`.
+
+Move a HUD element from chat:
+
+```text
+/lacmi hud set watermark 12 12
+/lacmi hud set fps 12 34
+/lacmi hud set coords 12 56
+/lacmi hud set totems 12 80
+/lacmi hud reset
+```
+
+### Settings
+Each module can expose strongly typed Boolean or Number settings. The first setting is shown in its Click GUI card; click the left or right side of the setting row to adjust it.
+
+## Planned
+- Server-specific Funtime, HolyWorld and ReallyWorld utilities.
+- Additional Render options.
+- Combat modules.
+- Additional PvE helpers.
 
 ## Build
-Use Java 21 and Gradle 8.12 or compatible:
-- gradle build
 
-The remapped mod jar is generated in build/libs.
+Use Java 21 and Gradle 8.12 or compatible:
+
+```bash
+gradle build
+```
+
+The remapped mod jar is generated in `build/libs`.
