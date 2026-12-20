@@ -24,7 +24,8 @@ A client-side Fabric mod for Minecraft 1.21.4.
 
 ### Player
 - AutoSprint with configurable ground-only and item-use conditions.
-- Planned AntiAFK and Fly modules remain disabled until implemented.
+- AntiAFK performs an occasional idle jump on a configurable timer and can be set to run only while movement keys are idle.
+- Fly enables the standard Minecraft flight ability only when the game or server has already set `allowFlying`; it does not grant flight permissions.
 
 ### Render 3D
 - CropESP3D draws depth-tested 3D outline boxes around nearby mature vanilla crops.
@@ -32,11 +33,14 @@ A client-side Fabric mod for Minecraft 1.21.4.
 - The 3D outlines use the regular world depth test and do not render through walls.
 
 ### PVE
+- AutoMine continuously mines the block under the crosshair and supports an optional require-attack-key setting.
+- AutoFarm searches for visible mature wheat, carrot, potato and beetroot crops, harvests them through the normal interaction manager and can replant from matching hotbar items.
+- Nuker mines visible blocks matching the selected block inside a small configurable radius. It can be restricted to while the attack key is held.
 - DurabilityAlert checks the player's inventory and warns when a damageable item is close to breaking.
 - LowHealthAlert warns when health crosses the configured threshold.
 - FoodAlert warns when hunger crosses the configured threshold.
 - CropAdvisor counts mature vanilla crops in a configurable radius without harvesting or modifying blocks.
-- AutoMine, AutoFarm and Nuker remain planned modules; they are not presented as working features.
+- Mining and farming features use normal client block interaction, respect reach and line of sight, and are disabled by default.
 
 ### Misc
 - QuickCommands module.
@@ -44,7 +48,11 @@ A client-side Fabric mod for Minecraft 1.21.4.
 - A detected announcement is presented locally as a suggested command, for example `.event anarchy 16`.
 - `/lacmi helper next-event` prints the most recently detected suggestion.
 - `/lacmi helper event` sends the server command `/event` once when requested; it is not sent automatically.
-- Event notifications are configurable from the EventHelper module card.
+- FuntimeHelper, HolyWorldHelper and ReallyWorldHelper provide separate user-configurable command profiles.
+- Save a shortcut with `/lacmi helper set funtime event /event`.
+- Run it with `/lacmi helper run funtime event`; the matching profile module must be enabled in the Misc tab.
+- List a profile's shortcuts with `/lacmi helper list funtime`.
+- Profile shortcuts are stored in `config/lacmi-server-helpers.properties`; no unknown server-specific commands are assumed.
 
 ### HUD
 - Lacmi watermark.

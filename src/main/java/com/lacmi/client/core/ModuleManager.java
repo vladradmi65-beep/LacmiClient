@@ -148,27 +148,27 @@ public final class ModuleManager {
         register(new Module(
                 "funtime_helper",
                 "FuntimeHelper",
-                "Server-specific convenience tools.",
+                "A configurable command profile for Funtime servers.",
                 ModuleCategory.MISC,
-                false,
+                true,
                 false
         ));
 
         register(new Module(
                 "holyworld_helper",
                 "HolyWorldHelper",
-                "Server-specific convenience tools.",
+                "A configurable command profile for HolyWorld servers.",
                 ModuleCategory.MISC,
-                false,
+                true,
                 false
         ));
 
         register(new Module(
                 "reallyworld_helper",
                 "ReallyWorldHelper",
-                "Server-specific convenience tools.",
+                "A configurable command profile for ReallyWorld servers.",
                 ModuleCategory.MISC,
-                false,
+                true,
                 false
         ));
     }
@@ -228,21 +228,40 @@ public final class ModuleManager {
 
         register(autoSprint);
 
-        register(new Module(
+        Module antiAfk = new Module(
                 "anti_afk",
                 "AntiAFK",
-                "Movement automation planned for a later stage.",
+                "Periodically performs a small jump while the player is idle.",
                 ModuleCategory.PLAYER,
-                false,
+                true,
                 false
+        );
+
+        antiAfk.addSetting(new NumberSetting(
+                "interval_minutes",
+                "Jump interval",
+                "Minutes between scheduled idle jumps.",
+                5.0D,
+                1.0D,
+                10.0D,
+                1.0D
         ));
+
+        antiAfk.addSetting(new BooleanSetting(
+                "only_when_idle",
+                "Only when idle",
+                "Do not jump while movement keys are being used.",
+                true
+        ));
+
+        register(antiAfk);
 
         register(new Module(
                 "fly",
                 "Fly",
-                "Movement module planned for a later stage.",
+                "Enables flight only when the game or server already grants flight permission.",
                 ModuleCategory.PLAYER,
-                false,
+                true,
                 false
         ));
     }
@@ -332,32 +351,89 @@ public final class ModuleManager {
 
         register(foodAlert);
 
-        register(new Module(
+        Module autoMine = new Module(
                 "auto_mine",
                 "AutoMine",
-                "Mining automation planned for a later stage.",
+                "Continuously mines the block currently under the crosshair.",
                 ModuleCategory.PVE,
-                false,
+                true,
+                false
+        );
+
+        autoMine.addSetting(new NumberSetting(
+                "range",
+                "Mining range",
+                "Maximum distance from the player's eyes to the target block.",
+                5.0D,
+                3.0D,
+                6.0D,
+                0.5D
+        ));
+
+        autoMine.addSetting(new BooleanSetting(
+                "require_attack",
+                "Require attack key",
+                "Only mine while the normal attack key is held.",
                 false
         ));
 
-        register(new Module(
+        register(autoMine);
+
+        Module autoFarm = new Module(
                 "auto_farm",
                 "AutoFarm",
-                "Farm automation planned for a later stage.",
+                "Harvests visible mature vanilla crops and can replant them.",
                 ModuleCategory.PVE,
-                false,
+                true,
                 false
+        );
+
+        autoFarm.addSetting(new NumberSetting(
+                "scan_range",
+                "Scan range",
+                "Horizontal search range for mature crops.",
+                5.0D,
+                2.0D,
+                8.0D,
+                1.0D
         ));
 
-        register(new Module(
+        autoFarm.addSetting(new BooleanSetting(
+                "replant",
+                "Replant crops",
+                "Use matching seeds from the hotbar after harvesting.",
+                true
+        ));
+
+        register(autoFarm);
+
+        Module nuker = new Module(
                 "nuker",
                 "Nuker",
-                "Area mining planned for a later stage.",
+                "Mines nearby visible blocks matching the block under the crosshair.",
                 ModuleCategory.PVE,
-                false,
+                true,
                 false
+        );
+
+        nuker.addSetting(new NumberSetting(
+                "radius",
+                "Radius",
+                "Area radius around the selected block.",
+                1.0D,
+                1.0D,
+                2.0D,
+                1.0D
         ));
+
+        nuker.addSetting(new BooleanSetting(
+                "require_attack",
+                "Require attack key",
+                "Only perform area mining while the attack key is held.",
+                true
+        ));
+
+        register(nuker);
     }
 
     private static void register(Module module) {

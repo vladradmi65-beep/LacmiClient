@@ -1,10 +1,12 @@
 package com.lacmi.client;
 
 import com.lacmi.client.config.HudConfig;
+import com.lacmi.client.config.ServerHelperConfig;
 import com.lacmi.client.core.ModuleManager;
 import com.lacmi.client.feature.misc.EventHelper;
 import com.lacmi.client.feature.player.PlayerFeatureController;
 import com.lacmi.client.feature.pve.PveFeatureController;
+import com.lacmi.client.feature.pve.ResourceAutomationController;
 import com.lacmi.client.render.CropESP3D;
 import com.lacmi.client.render.LacmiRender3D;
 import com.lacmi.client.gui.ClickGuiScreen;
@@ -40,6 +42,7 @@ public final class LacmiClient implements ClientModInitializer {
     public void onInitializeClient() {
         ModuleManager.initialize();
         HudConfig.load();
+        ServerHelperConfig.load();
 
         registerKeyBindings();
         registerClientTickHandlers();
@@ -70,6 +73,7 @@ public final class LacmiClient implements ClientModInitializer {
 
             PlayerFeatureController.tick(client);
             PveFeatureController.tick(client);
+            ResourceAutomationController.tick(client);
             CropESP3D.tick(client);
         });
     }
@@ -168,22 +172,185 @@ public final class LacmiClient implements ClientModInitializer {
 
                             return 1;
                         }))
+                .then(createServerHelperSetCommand())
+                .then(createServerHelperRunCommand())
+                .then(createServerHelperListCommand())
                 .then(literal("help")
                         .executes(context -> {
                             context.getSource().sendFeedback(Text.literal(
-                                    "Lacmi helpers: /lacmi helper event"
+                                    "Event: /lacmi helper event"
                             ));
 
                             context.getSource().sendFeedback(Text.literal(
-                                    "/lacmi helper next-event shows the latest detected event."
+                                    "Latest detected event: /lacmi helper next-event"
                             ));
 
                             context.getSource().sendFeedback(Text.literal(
-                                    "The /event request is sent only when you run the command."
+                                    "Save a profile shortcut: /lacmi helper set <funtime|holyworld|reallyworld> <alias> <command>"
+                            ));
+
+                            context.getSource().sendFeedback(Text.literal(
+                                    "Run a saved shortcut: /lacmi helper run <profile> <alias>"
+                            ));
+
+                            context.getSource().sendFeedback(Text.literal(
+                                    "List saved shortcuts: /lacmi helper list <profile>"
                             ));
 
                             return 1;
                         }));
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> createServerHelperSetCommand() {
+        RequiredArgumentBuilder<FabricClientCommandSource, String> commandArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "command",
+                        StringArgumentType.greedyString()
+                ).executes(context -> {
+                    String profile = StringArgumentType.getString(context, "profile");
+                    String alias = StringArgumentType.getString(context, "alias");
+                    String command = StringArgumentType.getString(context, "command");
+
+                    boolean saved = ServerHelperConfig.setCommand(
+                            profile,
+                            alias,
+                            command
+                    );
+
+                    if (!saved) {
+                        context.getSource().sendFeedback(Text.literal(
+                                "Invalid profile, alias or command. Use funtime, holyworld or reallyworld."
+                        ));
+
+                        return 0;
+                    }
+
+                    context.getSource().sendFeedback(Text.literal(
+                            "Saved " + profile + " shortcut: " + alias
+                    ));
+
+                    return 1;
+                });
+
+        RequiredArgumentBuilder<FabricClientCommandSource, String> aliasArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "alias",
+                        StringArgumentType.word()
+                ).then(commandArgument);
+
+        RequiredArgumentBuilder<FabricClientCommandSource, String> profileArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "profile",
+                        StringArgumentType.word()
+                ).then(aliasArgument);
+
+        return literal("set").then(profileArgument);
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> createServerHelperRunCommand() {
+        RequiredArgumentBuilder<FabricClientCommandSource, String> aliasArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "alias",
+                        StringArgumentType.word()
+                ).executes(context -> {
+                    String profile = StringArgumentType.getString(context, "profile");
+                    String alias = StringArgumentType.getString(context, "alias");
+
+                    return runServerHelperCommand(
+                            context.getSource().getClient(),
+                            profile,
+                            alias,
+                            context.getSource()
+                    );
+                });
+
+        RequiredArgumentBuilder<FabricClientCommandSource, String> profileArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "profile",
+                        StringArgumentType.word()
+                ).then(aliasArgument);
+
+        return literal("run").then(profileArgument);
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> createServerHelperListCommand() {
+        RequiredArgumentBuilder<FabricClientCommandSource, String> profileArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "profile",
+                        StringArgumentType.word()
+                ).executes(context -> {
+                    String profile = StringArgumentType.getString(context, "profile");
+                    java.util.Map<String, String> commands = ServerHelperConfig.getCommands(profile);
+
+                    if (commands.isEmpty()) {
+                        context.getSource().sendFeedback(Text.literal(
+                                "No shortcuts saved for " + profile + "."
+                        ));
+
+                        return 0;
+                    }
+
+                    context.getSource().sendFeedback(Text.literal(
+                            "Saved " + profile + " shortcuts:"
+                    ));
+
+                    commands.forEach((alias, command) ->
+                            context.getSource().sendFeedback(Text.literal(
+                                    alias + " -> /" + command
+                            ))
+                    );
+
+                    return commands.size();
+                });
+
+        return literal("list").then(profileArgument);
+    }
+
+    private int runServerHelperCommand(
+            MinecraftClient client,
+            String profile,
+            String alias,
+            FabricClientCommandSource source
+    ) {
+        if (client.player == null || client.player.networkHandler == null) {
+            source.sendFeedback(Text.literal("Join a world before running a server shortcut."));
+            return 0;
+        }
+
+        if (!ServerHelperConfig.isSupportedProfile(profile)) {
+            source.sendFeedback(Text.literal(
+                    "Unknown profile. Use funtime, holyworld or reallyworld."
+            ));
+
+            return 0;
+        }
+
+        String moduleId = profile.toLowerCase() + "_helper";
+
+        if (!ModuleManager.isEnabled(moduleId)) {
+            source.sendFeedback(Text.literal(
+                    "Enable " + profile + "Helper in the Misc tab first."
+            ));
+
+            return 0;
+        }
+
+        String command = ServerHelperConfig.getCommand(profile, alias);
+
+        if (command == null) {
+            source.sendFeedback(Text.literal(
+                    "Shortcut not found. Add it with /lacmi helper set " + profile + " " + alias + " <command>."
+            ));
+
+            return 0;
+        }
+
+        client.player.networkHandler.sendChatCommand(command);
+        client.player.sendMessage(Text.literal(
+                "Lacmi " + profile + "Helper: sent /" + command
+        ), false);
+
+        return 1;
     }
 
     private LiteralArgumentBuilder<FabricClientCommandSource> createInfoCommand() {
