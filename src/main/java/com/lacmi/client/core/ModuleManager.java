@@ -2,6 +2,7 @@ package com.lacmi.client.core;
 
 import com.lacmi.client.setting.BooleanSetting;
 import com.lacmi.client.setting.ModuleSetting;
+import com.lacmi.client.setting.ModeSetting;
 import com.lacmi.client.setting.NumberSetting;
 
 import java.util.ArrayList;
@@ -94,20 +95,32 @@ public final class ModuleManager {
         Module ambience = new Module(
                 "ambience",
                 "Ambience",
-                "Apply a client-side brightness override while enabled.",
+                "Client-side weather: snow, blizzard, rain and thunder.",
                 ModuleCategory.RENDER,
                 true,
                 false
         );
 
+        ambience.addSetting(new ModeSetting(
+                "weather_mode",
+                "Weather",
+                "Choose the local weather overlay. OFF disables weather effects.",
+                "SNOW",
+                "OFF",
+                "SNOW",
+                "BLIZZARD",
+                "RAIN",
+                "THUNDER"
+        ));
+
         ambience.addSetting(new NumberSetting(
-                "brightness",
-                "Brightness",
-                "Client gamma value applied while Ambience is enabled.",
+                "intensity",
+                "Intensity",
+                "Controls the amount of falling snow or rain.",
                 1.0D,
-                0.0D,
-                1.0D,
-                0.1D
+                0.5D,
+                2.0D,
+                0.25D
         ));
 
         register(ambience);
@@ -170,6 +183,15 @@ public final class ModuleManager {
         ));
 
         register(itemEsp);
+
+        register(new Module(
+                "winter_theme",
+                "NewYearTheme",
+                "Enable the winter and New Year interface decorations.",
+                ModuleCategory.RENDER,
+                true,
+                true
+        ));
     }
 
     private static void registerMiscModules() {
@@ -536,6 +558,12 @@ public final class ModuleManager {
         return getSetting(moduleId, settingId)
                 .filter(NumberSetting.class::isInstance)
                 .map(NumberSetting.class::cast);
+    }
+
+    public static Optional<ModeSetting> getModeSetting(String moduleId, String settingId) {
+        return getSetting(moduleId, settingId)
+                .filter(ModeSetting.class::isInstance)
+                .map(ModeSetting.class::cast);
     }
 
     public static boolean isEnabled(String id) {
