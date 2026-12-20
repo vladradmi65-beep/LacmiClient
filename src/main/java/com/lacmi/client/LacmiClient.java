@@ -1,0 +1,84 @@
+package com.lacmi.client;
+
+import com.lacmi.client.config.HudConfig;
+import com.lacmi.client.core.ModuleManager;
+import com.lacmi.client.gui.ClickGuiScreen;
+import com.lacmi.client.hud.HudManager;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
+
+import static net.minecraft.server.command.CommandManager.argument;
+import static net.minecraft.server.command.CommandManager.literal;
+
+public final class LacmiClient implements ClientModInitializer {
+    private static KeyBinding openGuiKey;
+
+    @Override
+    public void onInitializeClient() {
+        ModuleManager.initialize();
+        HudConfig.load();
+
+        openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.lacmi.open_gui",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_RIGHT_SHIFT,
+                "category.lacmi"
+        ));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openGuiKey.wasPressed()) {
+                if (client.currentScreen instanceof ClickGuiScreen) {
+                    client.setScreen(null);
+                } else {
+                    client.setScreen(new ClickGuiScreen());
+                }
+            }
+        });
+
+        HudRenderCallback.EVENT.register(HudManager::render);
+        registerHudCommands();
+    }
+
+    private void registerHudCommands() {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+                dispatcher.register(literal("lacmi")
+                        .then(literal("hud")
+                                .then(literal("set")
+                                        .then(argument("element", StringArgumentType.word())
+                                                .then(argument("x", IntegerArgumentType.integer(0))
+                                                        .then(argument("y", IntegerArgumentType.integer(0))
+                                                                .executes(context -> {
+                                                                    String element = StringArgumentType.getString(context, "element").toLowerCase();
+                                                                    int x = IntegerArgumentType.getInteger(context, "x");
+                                                                    int y = IntegerArgumentType.getInteger(context, "y");
+
+                                                                    if (!element.equals("watermark") && !element.equals("fps") && !element.equals("coords")) {
+                                                                        context.getSource().sendFeedback(Text.literal("HUD: use watermark, fps or coords."));
+                                                                        return 0;
+                                                                    }
+
+                                                                    HudConfig.setPosition(element, x, y);
+                                                                    context.getSource().sendFeedback(Text.literal("Lacmi HUD position saved: " + element + " (" + x + ", " + y + ")"));
+                                                                    return 1;
+                                                                })))))
+                                .then(literal("reset")
+                                        .executes(context -> {
+                                            HudConfig.reset();
+                                            context.getSource().sendFeedback(Text.literal("Lacmi HUD positions reset."));
+                                            return 1;
+                                        })))
+                        .executes(context -> {
+                            context.getSource().sendFeedback(Text.literal("Usage: /lacmi hud set <watermark|fps|coords> <x> <y>"));
+                            return 1;
+                        })));
+    }
+}
