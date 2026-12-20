@@ -6,6 +6,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.CropBlock;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.text.Text;
@@ -23,6 +24,7 @@ public final class PveFeatureController {
     private static final int CROP_SCAN_INTERVAL = 100;
 
     private static int durabilityTimer;
+    private static String lastDurabilityAlert;
     private static int cropScanTimer;
     private static boolean wasLowHealth;
     private static boolean wasLowFood;
@@ -48,6 +50,7 @@ public final class PveFeatureController {
     private static void tickDurabilityAlert(MinecraftClient client, ClientPlayerEntity player) {
         if (!ModuleManager.isEnabled("durability_alert")) {
             durabilityTimer = 0;
+            lastDurabilityAlert = null;
             return;
         }
 
@@ -83,14 +86,33 @@ public final class PveFeatureController {
             }
         }
 
-        if (criticalStack != null && lowestRemainingPercent <= threshold) {
-            String message = "Lacmi: "
-                    + criticalStack.getName().getString()
-                    + " durability "
-                    + Math.round(lowestRemainingPercent)
-                    + "%";
+        // Armor and offhand equipment are not part of the main inventory list.
+        for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
+            ItemStack stack = player.getEquippedStack(equipmentSlot);
 
-            showOverlay(client, message);
+            if (stack.isEmpty() || !stack.isDamageable() || stack.getMaxDamage() <= 0) {
+                continue;
+            }
+
+            double remainingPercent = 100.0D
+                    * (stack.getMaxDamage() - stack.getDamage())
+                    / stack.getMaxDamage();
+
+            if (remainingPercent < lowestRemainingPercent) {
+                lowestRemainingPercent = remainingPercent;
+                criticalStack = stack;
+            }
+        }
+
+        if (criticalStack != null && lowestRemainingPercent <= threshold) {
+            String itemName = criticalStack.getName().getString();
+            if (!itemName.equals(lastDurabilityAlert)) {
+                showOverlay(client, "Lacmi: " + itemName
+                        + " durability " + Math.round(lowestRemainingPercent) + "%");
+                lastDurabilityAlert = itemName;
+            }
+        } else {
+            lastDurabilityAlert = null;
         }
     }
 
@@ -195,5 +217,6 @@ public final class PveFeatureController {
         wasLowHealth = false;
         wasLowFood = false;
         lastMatureCropCount = -1;
+        lastDurabilityAlert = null;
     }
 }

@@ -10,6 +10,7 @@ import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.List;
 import java.util.Map;
 
 /** GUI for creating and removing one-shot keyboard macros. */
@@ -21,6 +22,9 @@ public final class MacroSettingsScreen extends Screen {
     private int panelY;
     private int panelWidth;
     private int panelHeight;
+    private int visibleMacroRows = 6;
+    private int macroScrollOffset;
+    private int maxMacroScroll;
     private String status = "A slash at the start sends a server command.";
     private int statusColor = 0xFF9AA7BF;
 
@@ -64,7 +68,7 @@ public final class MacroSettingsScreen extends Screen {
             return;
         }
 
-        status = "Saved: " + KeyCodeUtil.display(keyCode) + "  ->  " + actionField.getText();
+        status = "Macro saved for " + KeyCodeUtil.display(keyCode) + ".";
         statusColor = 0xFF8FDEAC;
         actionField.setText("");
     }
@@ -80,11 +84,19 @@ public final class MacroSettingsScreen extends Screen {
         LacmiRender2D.text(context, textRenderer, status, panelX + 22, panelY + 140, statusColor);
 
         LacmiRender2D.text(context, textRenderer, "SAVED MACROS", panelX + 22, panelY + 174, 0xFF8EA2FF);
-        Map<Integer, String> macros = MacroManager.getMacros();
-        int row = 0;
-        for (Map.Entry<Integer, String> entry : macros.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey()).toList()) {
-            if (row >= 6) break;
+        List<Map.Entry<Integer, String>> entries = MacroManager.getMacros().entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .toList();
+        visibleMacroRows = Math.max(1, Math.min(6, (panelHeight - 230) / 27));
+        maxMacroScroll = Math.max(0, entries.size() - visibleMacroRows);
+        macroScrollOffset = Math.max(0, Math.min(macroScrollOffset, maxMacroScroll));
+
+        int visibleCount = 0;
+        for (int index = macroScrollOffset;
+             index < Math.min(entries.size(), macroScrollOffset + visibleMacroRows);
+             index++) {
+            Map.Entry<Integer, String> entry = entries.get(index);
+            int row = index - macroScrollOffset;
             int y = panelY + 196 + row * 27;
             boolean hovered = mouseX >= panelX + 18 && mouseX <= panelX + panelWidth - 18
                     && mouseY >= y && mouseY <= y + 23;
@@ -97,16 +109,29 @@ public final class MacroSettingsScreen extends Screen {
                     hovered ? 0xFF29364D : 0xFF202A3D
             );
             String value = KeyCodeUtil.display(entry.getKey()) + "  ->  " + entry.getValue();
-            if (textRenderer.getWidth(value) > panelWidth - 100) {
-                value = textRenderer.trimToWidth(value, panelWidth - 110) + "...";
+            if (textRenderer.getWidth(value) > panelWidth - 200) {
+                value = textRenderer.trimToWidth(value, panelWidth - 210) + "...";
             }
             LacmiRender2D.text(context, textRenderer, value, panelX + 28, y + 7, 0xFFE8ECF7);
-            LacmiRender2D.text(context, textRenderer, "RIGHT CLICK TO REMOVE", panelX + panelWidth - 145, y + 7, 0xFF9AA7BF);
-            row++;
+            LacmiRender2D.text(context, textRenderer, "RMB REMOVE", panelX + panelWidth - 106, y + 7, 0xFF9AA7BF);
+            visibleCount++;
         }
 
-        if (row == 0) {
+        if (entries.isEmpty()) {
             LacmiRender2D.text(context, textRenderer, "No macros saved yet.", panelX + 22, panelY + 202, 0xFF9AA7BF);
+        }
+
+        if (maxMacroScroll > 0) {
+            LacmiRender2D.text(
+                    context,
+                    textRenderer,
+                    "Scroll to view all macros (" + (macroScrollOffset + 1) + "-"
+                            + Math.min(entries.size(), macroScrollOffset + visibleMacroRows)
+                            + " of " + entries.size() + ")",
+                    panelX + 22,
+                    panelY + 196 + visibleMacroRows * 27 + 4,
+                    0xFF77839D
+            );
         }
         LacmiRender2D.text(
                 context,
@@ -121,19 +146,39 @@ public final class MacroSettingsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 1 && mouseY >= panelY + 196 && mouseX >= panelX + 18
+        if (button == 1
+                && mouseY >= panelY + 196
+                && mouseY < panelY + 196 + visibleMacroRows * 27
+                && mouseX >= panelX + 18
                 && mouseX <= panelX + panelWidth - 18) {
             int row = (int) ((mouseY - (panelY + 196)) / 27.0D);
-            var entries = MacroManager.getMacros().entrySet().stream()
-                    .sorted(Map.Entry.comparingByKey()).toList();
-            if (row >= 0 && row < Math.min(6, entries.size())) {
-                MacroManager.removeMacro(entries.get(row).getKey());
+            int index = macroScrollOffset + row;
+            List<Map.Entry<Integer, String>> entries = MacroManager.getMacros().entrySet().stream()
+                    .sorted(Map.Entry.comparingByKey())
+                    .toList();
+            if (index >= 0 && index < entries.size()) {
+                MacroManager.removeMacro(entries.get(index).getKey());
                 status = "Macro removed.";
                 statusColor = 0xFF8FDEAC;
                 return true;
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (mouseX >= panelX + 18 && mouseX <= panelX + panelWidth - 18
+                && mouseY >= panelY + 196
+                && mouseY < panelY + 196 + visibleMacroRows * 27
+                && maxMacroScroll > 0) {
+            macroScrollOffset = Math.max(
+                    0,
+                    Math.min(maxMacroScroll, macroScrollOffset - (int) Math.signum(verticalAmount))
+            );
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
