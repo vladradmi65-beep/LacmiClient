@@ -74,12 +74,24 @@ public final class HudManager {
         int x = HudConfig.getX("watermark", 8);
         int y = HudConfig.getY("watermark", 8);
 
-        LacmiRender2D.roundedBox(context, x, y, 148, 25, 0xD91B2030);
-        LacmiRender2D.roundedBox(context, x + 4, y + 4, 17, 17, 0xFF758BFA);
-        LacmiRender2D.centeredText(context, client.textRenderer, "L", x + 12, y + 8, 0xFFFFFFFF);
+        int ping = -1;
+        if (client.player.networkHandler != null) {
+            var playerListEntry = client.player.networkHandler.getPlayerListEntry(client.player.getUuid());
+            if (playerListEntry != null) {
+                ping = playerListEntry.getLatency();
+            }
+        }
+
+        String networkStats = client.getCurrentFps() + " FPS  |  "
+                + (ping >= 0 ? ping + " ms" : "-- ms");
+
+        LacmiRender2D.roundedBox(context, x, y, 228, 27, 0xE51B2030);
+        LacmiRender2D.roundedBox(context, x + 4, y + 5, 17, 17, 0xFF758BFA);
+        LacmiRender2D.centeredText(context, client.textRenderer, "L", x + 12, y + 9, 0xFFFFFFFF);
         LacmiRender2D.text(context, client.textRenderer, "LACMI", x + 27, y + 5, 0xFFFFFFFF);
-        LacmiRender2D.text(context, client.textRenderer, "CLIENT", x + 27, y + 15, 0xFFB9C2D8);
-        WinterThemeRenderer.drawHudAccent(context, x + 132, y + 8);
+        LacmiRender2D.text(context, client.textRenderer, "CLIENT", x + 27, y + 16, 0xFFB9C2D8);
+        LacmiRender2D.text(context, client.textRenderer, networkStats, x + 92, y + 9, 0xFFE8ECF7);
+        WinterThemeRenderer.drawHudAccent(context, x + 210, y + 9);
     }
 
     private static void drawFps(DrawContext context, MinecraftClient client) {
