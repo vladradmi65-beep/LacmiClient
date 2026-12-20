@@ -38,6 +38,7 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.lit
  */
 public final class LacmiClient implements ClientModInitializer {
     private static KeyBinding openGuiKey;
+    private static boolean hudRendererRegistered;
 
     @Override
     public void onInitializeClient() {
@@ -82,6 +83,7 @@ public final class LacmiClient implements ClientModInitializer {
 
     private void registerHudRenderer() {
         HudRenderCallback.EVENT.register(HudManager::render);
+        hudRendererRegistered = true;
     }
 
     private void registerClientCommands() {
@@ -90,6 +92,7 @@ public final class LacmiClient implements ClientModInitializer {
                     .then(createHudCommand())
                     .then(createHelperCommand())
                     .then(createInfoCommand())
+                    .then(createDiagnosticsCommand())
                     .executes(context -> {
                         context.getSource().sendFeedback(Text.literal(
                                 "Usage: /lacmi hud set, /lacmi helper help, /lacmi info"
@@ -355,6 +358,34 @@ public final class LacmiClient implements ClientModInitializer {
         return 1;
     }
 
+    private LiteralArgumentBuilder<FabricClientCommandSource> createDiagnosticsCommand() {
+        return literal("diagnostics").executes(context -> {
+            java.util.List<com.lacmi.client.core.Module> modules = ModuleManager.getModules();
+            long implemented = modules.stream().filter(com.lacmi.client.core.Module::isImplemented).count();
+            long enabled = modules.stream()
+                    .filter(com.lacmi.client.core.Module::isImplemented)
+                    .filter(com.lacmi.client.core.Module::isEnabled)
+                    .count();
+            long planned = modules.size() - implemented;
+
+            context.getSource().sendFeedback(Text.literal(
+                    "Modules: " + modules.size()
+                            + " | Implemented: " + implemented
+                            + " | Enabled: " + enabled
+                            + " | Planned: " + planned
+            ));
+            context.getSource().sendFeedback(Text.literal(
+                    "2D HUD: " + (hudRendererRegistered ? "registered" : "missing")
+                            + " | 3D World: " + (LacmiRender3D.isInitialized() ? "registered" : "missing")
+            ));
+            context.getSource().sendFeedback(Text.literal(
+                    "Ambience: " + com.lacmi.client.render.WeatherEffectRenderer.getCurrentMode()
+                            + " | NewYearTheme: " + (ModuleManager.isEnabled("winter_theme") ? "ON" : "OFF")
+            ));
+            return 1;
+        });
+    }
+
     private LiteralArgumentBuilder<FabricClientCommandSource> createInfoCommand() {
         return literal("info")
                 .executes(context -> {
@@ -363,7 +394,7 @@ public final class LacmiClient implements ClientModInitializer {
                     ));
 
                     context.getSource().sendFeedback(Text.literal(
-                            "GUI: Right Shift | HUD: /lacmi hud set ..."
+                            "GUI: Right Shift | HUD: /lacmi hud set ... | Diagnostics: /lacmi diagnostics"
                     ));
 
                     return 1;
