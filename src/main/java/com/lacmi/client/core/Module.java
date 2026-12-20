@@ -21,6 +21,7 @@ public final class Module {
     private final List<ModuleSetting> settings = new ArrayList<>();
 
     private boolean enabled;
+    private int keyCode = -1;
 
     public Module(
             String id,
@@ -69,6 +70,14 @@ public final class Module {
 
     public boolean isEnabled() {
         return enabled;
+    }
+
+    public int getKeyCode() {
+        return keyCode;
+    }
+
+    public void setKeyCode(int keyCode) {
+        this.keyCode = keyCode >= 0 ? keyCode : -1;
     }
 
     public List<ModuleSetting> getSettings() {

@@ -249,6 +249,15 @@ public final class ModuleManager {
                 true
         ));
 
+        register(new Module(
+                "macros",
+                "Macros",
+                "Run your own saved chat messages or server commands with a key press.",
+                ModuleCategory.MISC,
+                true,
+                true
+        ));
+
         Module eventHelper = new Module(
                 "event_helper",
                 "EventHelper",

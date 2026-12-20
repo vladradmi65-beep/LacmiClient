@@ -4,6 +4,9 @@ import com.lacmi.client.config.HudConfig;
 import com.lacmi.client.config.ServerHelperConfig;
 import com.lacmi.client.core.ModuleManager;
 import com.lacmi.client.feature.misc.EventHelper;
+import com.lacmi.client.feature.misc.MacroManager;
+import com.lacmi.client.config.KeyCodeUtil;
+import com.lacmi.client.core.ModuleKeybindManager;
 import com.lacmi.client.feature.player.PlayerFeatureController;
 import com.lacmi.client.feature.render.VisualFeatureController;
 import com.lacmi.client.feature.pve.PveFeatureController;
@@ -45,6 +48,8 @@ public final class LacmiClient implements ClientModInitializer {
         ModuleManager.initialize();
         HudConfig.load();
         ServerHelperConfig.load();
+        ModuleKeybindManager.load();
+        MacroManager.initialize();
 
         registerKeyBindings();
         registerClientTickHandlers();
@@ -73,6 +78,8 @@ public final class LacmiClient implements ClientModInitializer {
                 }
             }
 
+            ModuleKeybindManager.tick(client);
+            MacroManager.tick(client);
             PlayerFeatureController.tick(client);
             PveFeatureController.tick(client);
             ResourceAutomationController.tick(client);
@@ -93,6 +100,7 @@ public final class LacmiClient implements ClientModInitializer {
                     .then(createHelperCommand())
                     .then(createInfoCommand())
                     .then(createDiagnosticsCommand())
+                    .then(createMacroCommand())
                     .executes(context -> {
                         context.getSource().sendFeedback(Text.literal(
                                 "Usage: /lacmi hud set, /lacmi helper help, /lacmi info"
@@ -101,6 +109,82 @@ public final class LacmiClient implements ClientModInitializer {
                         return 1;
                     }));
         });
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> createMacroCommand() {
+        RequiredArgumentBuilder<FabricClientCommandSource, String> messageArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "message",
+                        StringArgumentType.greedyString()
+                ).executes(context -> {
+                    String keyName = StringArgumentType.getString(context, "key");
+                    String message = StringArgumentType.getString(context, "message");
+                    int keyCode = KeyCodeUtil.parse(keyName);
+
+                    if (keyCode < 0 || !MacroManager.setMacro(keyCode, message)) {
+                        context.getSource().sendFeedback(Text.literal(
+                                "Invalid key or message. Example: /lacmi macro set F6 /spawn"
+                        ));
+                        return 0;
+                    }
+
+                    context.getSource().sendFeedback(Text.literal(
+                            "Macro saved: " + KeyCodeUtil.display(keyCode) + " -> " + message
+                    ));
+                    return 1;
+                });
+
+        RequiredArgumentBuilder<FabricClientCommandSource, String> keyArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "key",
+                        StringArgumentType.word()
+                ).then(messageArgument);
+
+        RequiredArgumentBuilder<FabricClientCommandSource, String> removeKeyArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "key",
+                        StringArgumentType.word()
+                ).executes(context -> {
+                    String keyName = StringArgumentType.getString(context, "key");
+                    int keyCode = KeyCodeUtil.parse(keyName);
+                    if (keyCode < 0 || !MacroManager.removeMacro(keyCode)) {
+                        context.getSource().sendFeedback(Text.literal("No macro found for key " + keyName + "."));
+                        return 0;
+                    }
+                    context.getSource().sendFeedback(Text.literal(
+                            "Removed macro on " + KeyCodeUtil.display(keyCode) + "."
+                    ));
+                    return 1;
+                });
+
+        return literal("macro")
+                .then(literal("set").then(keyArgument))
+                .then(literal("remove").then(removeKeyArgument))
+                .then(literal("list").executes(context -> {
+                    java.util.Map<Integer, String> macros = MacroManager.getMacros();
+                    if (macros.isEmpty()) {
+                        context.getSource().sendFeedback(Text.literal("No macros saved."));
+                        return 1;
+                    }
+
+                    context.getSource().sendFeedback(Text.literal("Saved macros:"));
+                    macros.forEach((key, message) -> context.getSource().sendFeedback(
+                            Text.literal(KeyCodeUtil.display(key) + " -> " + message)
+                    ));
+                    return macros.size();
+                }))
+                .then(literal("help").executes(context -> {
+                    context.getSource().sendFeedback(Text.literal(
+                            "/lacmi macro set <key> <command-or-message>"
+                    ));
+                    context.getSource().sendFeedback(Text.literal(
+                            "/lacmi macro list | /lacmi macro remove <key>"
+                    ));
+                    context.getSource().sendFeedback(Text.literal(
+                            "Enable the Macros module to trigger saved entries. Each key press runs once."
+                    ));
+                    return 1;
+                }));
     }
 
     private LiteralArgumentBuilder<FabricClientCommandSource> createHudCommand() {

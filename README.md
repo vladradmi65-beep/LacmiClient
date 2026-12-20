@@ -47,6 +47,9 @@ A client-side Fabric mod for Minecraft 1.21.4.
 
 ### Misc
 - QuickCommands module.
+- Macros stores user-defined key-triggered chat messages or commands.
+- Configure a macro with `/lacmi macro set F6 /spawn`, list with `/lacmi macro list`, remove with `/lacmi macro remove F6`.
+- Enable the Macros module in the Misc category; each macro runs once per key press, never continuously while the key is held.
 - EventHelper listens for server chat and system messages containing an event announcement and an anarchy number.
 - A detected announcement is presented locally with the actual `/event` command.
 - `/lacmi helper event` sends the server command `/event` once when requested; it requires EventHelper to be enabled and does not spam automatically.
@@ -95,6 +98,8 @@ Each module can expose strongly typed Boolean or Number settings. Up to two sett
 - The Lacmi 2D drawing facade includes rectangles, rounded panels, outlines, gradients and pixel-art snowflakes.
 - The HUD callback draws only HUD widgets; weather is emitted as in-world particles and is not a 2D overlay.
 - Click GUI cards are clipped and scrollable; tab hitboxes use the same spacing as their rendered labels.
+- In the module list, left-click toggles a feature, right-click opens its settings screen, and middle-click waits for a key to bind that module.
+- Module keybinds are saved in `config/lacmi-module-keybinds.properties`; macros are saved in `config/lacmi-macros.properties`.
 - `/lacmi diagnostics` reports module counts, enabled and planned modules, HUD/world renderer registration and the selected local weather mode.
 - World weather effects and HUD panels are client-side. Server commands only work when the joined server implements them; a client mod cannot grant server permissions or make an unsupported command exist.
 - Combat automation cards remain intentionally unimplemented and are shown as SOON rather than appearing functional.

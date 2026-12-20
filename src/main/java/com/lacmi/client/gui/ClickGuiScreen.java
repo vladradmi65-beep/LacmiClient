@@ -5,6 +5,7 @@ import com.lacmi.client.core.ModuleCategory;
 import com.lacmi.client.core.ModuleManager;
 import com.lacmi.client.render.LacmiRender2D;
 import com.lacmi.client.render.WinterThemeRenderer;
+import com.lacmi.client.core.ModuleKeybindManager;
 import com.lacmi.client.setting.ModuleSetting;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -54,6 +55,7 @@ public final class ClickGuiScreen extends Screen {
 
     private int maximumScrollOffset;
     private int scrollOffset;
+    private Module bindingModule;
 
     public ClickGuiScreen() {
         super(Text.literal("LacmiClient"));
@@ -85,6 +87,25 @@ public final class ClickGuiScreen extends Screen {
         drawHeader(context);
         drawSidebar(context);
         drawModuleList(context, mouseX, mouseY);
+
+        if (bindingModule != null) {
+            LacmiRender2D.roundedBox(
+                    context,
+                    panelX + 18,
+                    panelY + panelHeight - 66,
+                    panelWidth - 36,
+                    28,
+                    0xF02D3D5A
+            );
+            LacmiRender2D.text(
+                    context,
+                    textRenderer,
+                    "PRESS A KEY FOR " + bindingModule.getName() + "  •  ESC TO CANCEL",
+                    panelX + 30,
+                    panelY + panelHeight - 56,
+                    0xFFFFFFFF
+            );
+        }
     }
 
     private void drawPanel(DrawContext context) {
@@ -273,8 +294,8 @@ public final class ClickGuiScreen extends Screen {
         drawScrollbar(context, completeContentHeight, viewportHeight);
 
         String footer = maximumScrollOffset > 0
-                ? "Scroll to see all modules. Click a setting row to adjust it."
-                : "Click a module to toggle it. Click a setting row to adjust it.";
+                ? "Scroll modules • LMB toggle • RMB settings • MMB bind"
+                : "LMB toggle • RMB settings • MMB bind";
 
         LacmiRender2D.text(
                 context,
@@ -329,6 +350,10 @@ public final class ClickGuiScreen extends Screen {
         String state = module.isImplemented()
                 ? (module.isEnabled() ? "ON" : "OFF")
                 : "SOON";
+        String bindLabel = ModuleKeybindManager.getBindLabel(module);
+        if (!bindLabel.equals("NONE")) {
+            state += " [" + bindLabel + "]";
+        }
 
         int stateColor = module.isImplemented()
                 ? (module.isEnabled() ? 0xFF8EA2FF : 0xFF9BA7BF)
@@ -463,7 +488,7 @@ public final class ClickGuiScreen extends Screen {
             double mouseY,
             int button
     ) {
-        if (button != 0 && button != 1) {
+        if (button != 0 && button != 1 && button != 2) {
             return super.mouseClicked(mouseX, mouseY, button);
         }
 
@@ -509,31 +534,53 @@ public final class ClickGuiScreen extends Screen {
 
             Module module = modules.get(index);
 
+            if (button == 1) {
+                client.setScreen(new ModuleSettingsScreen(module, this));
+                return true;
+            }
+
+            if (button == 2) {
+                if (module.isImplemented()) {
+                    bindingModule = module;
+                }
+                return true;
+            }
+
             if (mouseY <= y + 43) {
                 if (module.isImplemented()) {
                     module.toggle();
                 }
-
                 return true;
             }
 
             int settingIndex = (int) ((mouseY - (y + 45)) / 14.0D);
             List<ModuleSetting> settings = module.getSettings();
 
-            if (settingIndex >= 0
-                    && settingIndex < Math.min(settings.size(), 2)) {
+            if (settingIndex >= 0 && settingIndex < Math.min(settings.size(), 2)) {
                 ModuleSetting setting = settings.get(settingIndex);
-                int direction = mouseX < x + (cardWidth / 2)
-                        ? -1
-                        : 1;
-
+                int direction = mouseX < x + (cardWidth / 2) ? -1 : 1;
                 setting.adjust(direction);
             }
-
             return true;
         }
 
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (bindingModule != null) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                bindingModule = null;
+                return true;
+            }
+
+            ModuleKeybindManager.setBind(bindingModule, keyCode);
+            bindingModule = null;
+            return true;
+        }
+
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
