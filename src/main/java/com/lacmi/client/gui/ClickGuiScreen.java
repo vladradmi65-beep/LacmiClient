@@ -16,36 +16,77 @@ import java.util.List;
  *
  * The screen uses opaque panels only. There is no blur shader or vanilla
  * background pass, so module labels remain sharp and readable.
+ *
+ * The module area is independently clipped and scrollable. This keeps large
+ * categories such as PVE usable on short displays without drawing cards over
+ * the footer or outside the main LacmiClient panel.
  */
 public final class ClickGuiScreen extends Screen {
     private static final int PANEL_WIDTH = 700;
     private static final int PANEL_HEIGHT = 410;
     private static final int SIDEBAR_WIDTH = 142;
+
     private static final int CARD_HEIGHT = 80;
     private static final int CARD_SPACING = 85;
+    private static final int CARD_GAP = 12;
+
+    private static final int CONTENT_TOP_OFFSET = 122;
+    private static final int CONTENT_BOTTOM_MARGIN = 50;
+    private static final int SCROLL_STEP = 42;
 
     private ModuleCategory selectedCategory = ModuleCategory.RENDER;
 
     private int panelX;
     private int panelY;
+    private int panelWidth;
+    private int panelHeight;
+
     private int contentX;
     private int contentY;
+    private int contentWidth;
+
     private int cardWidth;
+    private int cardColumns;
+
+    private int cardViewportTop;
+    private int cardViewportBottom;
+
+    private int maximumScrollOffset;
+    private int scrollOffset;
 
     public ClickGuiScreen() {
         super(Text.literal("LacmiClient"));
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void render(
+            DrawContext context,
+            int mouseX,
+            int mouseY,
+            float delta
+    ) {
         context.fill(0, 0, width, height, 0xB80A0D16);
 
-        int panelWidth = Math.min(PANEL_WIDTH, Math.max(320, width - 28));
-        int panelHeight = Math.min(PANEL_HEIGHT, Math.max(250, height - 28));
+        panelWidth = Math.min(
+                PANEL_WIDTH,
+                Math.max(320, width - 28)
+        );
+
+        panelHeight = Math.min(
+                PANEL_HEIGHT,
+                Math.max(250, height - 28)
+        );
 
         panelX = (width - panelWidth) / 2;
         panelY = (height - panelHeight) / 2;
 
+        drawPanel(context);
+        drawHeader(context);
+        drawSidebar(context);
+        drawModuleList(context, mouseX, mouseY);
+    }
+
+    private void drawPanel(DrawContext context) {
         LacmiRender2D.roundedBox(
                 context,
                 panelX,
@@ -63,13 +104,35 @@ public final class ClickGuiScreen extends Screen {
                 54,
                 0xFF1B2336
         );
+    }
 
-        LacmiRender2D.text(context, textRenderer, "LACMI", panelX + 22, panelY + 17, 0xFFFFFFFF);
-        LacmiRender2D.text(context, textRenderer, "CLIENT  /  1.21.4", panelX + 77, panelY + 18, 0xFF9AA8C5);
-        LacmiRender2D.text(context, textRenderer, "RIGHT SHIFT  •  CLOSE", panelX + panelWidth - 174, panelY + 20, 0xFF77839D);
+    private void drawHeader(DrawContext context) {
+        LacmiRender2D.text(
+                context,
+                textRenderer,
+                "LACMI",
+                panelX + 22,
+                panelY + 17,
+                0xFFFFFFFF
+        );
 
-        drawSidebar(context);
-        drawModuleList(context, panelWidth, mouseX, mouseY);
+        LacmiRender2D.text(
+                context,
+                textRenderer,
+                "CLIENT  /  1.21.4",
+                panelX + 77,
+                panelY + 18,
+                0xFF9AA8C5
+        );
+
+        LacmiRender2D.text(
+                context,
+                textRenderer,
+                "RIGHT SHIFT  •  CLOSE",
+                panelX + panelWidth - 174,
+                panelY + 20,
+                0xFF77839D
+        );
     }
 
     private void drawSidebar(DrawContext context) {
@@ -77,7 +140,7 @@ public final class ClickGuiScreen extends Screen {
                 panelX + SIDEBAR_WIDTH,
                 panelY + 54,
                 panelX + SIDEBAR_WIDTH + 1,
-                panelY + PANEL_HEIGHT - 16,
+                panelY + panelHeight - 16,
                 0xFF2A3348
         );
 
@@ -119,7 +182,6 @@ public final class ClickGuiScreen extends Screen {
 
     private void drawModuleList(
             DrawContext context,
-            int panelWidth,
             int mouseX,
             int mouseY
     ) {
@@ -127,9 +189,41 @@ public final class ClickGuiScreen extends Screen {
 
         contentX = panelX + SIDEBAR_WIDTH + 22;
         contentY = panelY + 76;
+        contentWidth = panelWidth - SIDEBAR_WIDTH - 42;
 
-        int contentWidth = panelWidth - SIDEBAR_WIDTH - 42;
-        cardWidth = Math.max(130, (contentWidth - 12) / 2);
+        cardColumns = contentWidth >= 280 ? 2 : 1;
+
+        cardWidth = Math.max(
+                110,
+                (contentWidth - ((cardColumns - 1) * CARD_GAP)) / cardColumns
+        );
+
+        cardViewportTop = panelY + CONTENT_TOP_OFFSET;
+        cardViewportBottom = panelY + panelHeight - CONTENT_BOTTOM_MARGIN;
+
+        int viewportHeight = Math.max(
+                1,
+                cardViewportBottom - cardViewportTop
+        );
+
+        int rowCount = modules.isEmpty()
+                ? 0
+                : (modules.size() + cardColumns - 1) / cardColumns;
+
+        int completeContentHeight = rowCount == 0
+                ? 0
+                : ((rowCount - 1) * CARD_SPACING) + CARD_HEIGHT;
+
+        maximumScrollOffset = Math.max(
+                0,
+                completeContentHeight - viewportHeight
+        );
+
+        scrollOffset = clamp(
+                scrollOffset,
+                0,
+                maximumScrollOffset
+        );
 
         LacmiRender2D.text(
                 context,
@@ -149,16 +243,37 @@ public final class ClickGuiScreen extends Screen {
                 0xFF7F8BA5
         );
 
+        context.enableScissor(
+                contentX,
+                cardViewportTop,
+                panelX + panelWidth - 14,
+                cardViewportBottom
+        );
+
         for (int index = 0; index < modules.size(); index++) {
-            drawModuleCard(context, modules.get(index), index, mouseX, mouseY);
+            drawModuleCard(
+                    context,
+                    modules.get(index),
+                    index,
+                    mouseX,
+                    mouseY
+            );
         }
+
+        context.disableScissor();
+
+        drawScrollbar(context, completeContentHeight, viewportHeight);
+
+        String footer = maximumScrollOffset > 0
+                ? "Scroll to see all modules. Click a setting row to adjust it."
+                : "Click a module to toggle it. Click a setting row to adjust it.";
 
         LacmiRender2D.text(
                 context,
                 textRenderer,
-                "Top area: toggle module. Bottom area: adjust its first setting.",
+                footer,
                 contentX,
-                panelY + PANEL_HEIGHT - 28,
+                panelY + panelHeight - 28,
                 0xFF77839D
         );
     }
@@ -170,17 +285,20 @@ public final class ClickGuiScreen extends Screen {
             int mouseX,
             int mouseY
     ) {
-        int column = index % 2;
-        int row = index / 2;
-        int x = contentX + column * (cardWidth + 12);
-        int y = contentY + 46 + row * CARD_SPACING;
+        int column = index % cardColumns;
+        int row = index / cardColumns;
+
+        int x = contentX + column * (cardWidth + CARD_GAP);
+        int y = cardViewportTop + row * CARD_SPACING - scrollOffset;
 
         boolean hovered = mouseX >= x
                 && mouseX <= x + cardWidth
                 && mouseY >= y
                 && mouseY <= y + CARD_HEIGHT;
 
-        int background = hovered ? 0xFF29364D : 0xFF202A3D;
+        int background = hovered
+                ? 0xFF29364D
+                : 0xFF202A3D;
 
         LacmiRender2D.roundedBox(
                 context,
@@ -222,7 +340,10 @@ public final class ClickGuiScreen extends Screen {
         String description = module.getDescription();
 
         if (textRenderer.getWidth(description) > cardWidth - 24) {
-            description = textRenderer.trimToWidth(description, cardWidth - 30) + "...";
+            description = textRenderer.trimToWidth(
+                    description,
+                    cardWidth - 30
+            ) + "...";
         }
 
         LacmiRender2D.text(
@@ -248,10 +369,16 @@ public final class ClickGuiScreen extends Screen {
 
         for (int settingIndex = 0; settingIndex < visibleSettings; settingIndex++) {
             ModuleSetting setting = settings.get(settingIndex);
-            String settingText = setting.getName() + ": " + setting.getDisplayValue();
+
+            String settingText = setting.getName()
+                    + ": "
+                    + setting.getDisplayValue();
 
             if (textRenderer.getWidth(settingText) > cardWidth - 48) {
-                settingText = textRenderer.trimToWidth(settingText, cardWidth - 54) + "...";
+                settingText = textRenderer.trimToWidth(
+                        settingText,
+                        cardWidth - 54
+                ) + "...";
             }
 
             int settingY = y + 47 + (settingIndex * 14);
@@ -276,8 +403,58 @@ public final class ClickGuiScreen extends Screen {
         }
     }
 
+    private void drawScrollbar(
+            DrawContext context,
+            int completeContentHeight,
+            int viewportHeight
+    ) {
+        if (maximumScrollOffset <= 0 || completeContentHeight <= 0) {
+            return;
+        }
+
+        int trackX = panelX + panelWidth - 9;
+        int trackWidth = 3;
+
+        context.fill(
+                trackX,
+                cardViewportTop,
+                trackX + trackWidth,
+                cardViewportBottom,
+                0xFF303A50
+        );
+
+        int thumbHeight = Math.max(
+                24,
+                (int) ((double) viewportHeight * viewportHeight / completeContentHeight)
+        );
+
+        thumbHeight = Math.min(thumbHeight, viewportHeight);
+
+        int availableThumbTravel = viewportHeight - thumbHeight;
+
+        int thumbOffset = (int) (
+                (double) scrollOffset
+                        / maximumScrollOffset
+                        * availableThumbTravel
+        );
+
+        int thumbTop = cardViewportTop + thumbOffset;
+
+        context.fill(
+                trackX,
+                thumbTop,
+                trackX + trackWidth,
+                thumbTop + thumbHeight,
+                0xFF8EA2FF
+        );
+    }
+
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(
+            double mouseX,
+            double mouseY,
+            int button
+    ) {
         if (button != 0 && button != 1) {
             return super.mouseClicked(mouseX, mouseY, button);
         }
@@ -292,17 +469,26 @@ public final class ClickGuiScreen extends Screen {
                     && mouseY >= y - 8
                     && mouseY <= y + 28) {
                 selectedCategory = category;
+                scrollOffset = 0;
                 return true;
             }
+        }
+
+        if (mouseX < contentX
+                || mouseX > panelX + panelWidth - 14
+                || mouseY < cardViewportTop
+                || mouseY > cardViewportBottom) {
+            return super.mouseClicked(mouseX, mouseY, button);
         }
 
         List<Module> modules = ModuleManager.getModules(selectedCategory);
 
         for (int index = 0; index < modules.size(); index++) {
-            int column = index % 2;
-            int row = index / 2;
-            int x = contentX + column * (cardWidth + 12);
-            int y = contentY + 46 + row * CARD_SPACING;
+            int column = index % cardColumns;
+            int row = index / cardColumns;
+
+            int x = contentX + column * (cardWidth + CARD_GAP);
+            int y = cardViewportTop + row * CARD_SPACING - scrollOffset;
 
             boolean insideCard = mouseX >= x
                     && mouseX <= x + cardWidth
@@ -326,9 +512,13 @@ public final class ClickGuiScreen extends Screen {
             int settingIndex = (int) ((mouseY - (y + 45)) / 14.0D);
             List<ModuleSetting> settings = module.getSettings();
 
-            if (settingIndex >= 0 && settingIndex < Math.min(settings.size(), 2)) {
+            if (settingIndex >= 0
+                    && settingIndex < Math.min(settings.size(), 2)) {
                 ModuleSetting setting = settings.get(settingIndex);
-                int direction = mouseX < x + (cardWidth / 2) ? -1 : 1;
+                int direction = mouseX < x + (cardWidth / 2)
+                        ? -1
+                        : 1;
+
                 setting.adjust(direction);
             }
 
@@ -336,6 +526,46 @@ public final class ClickGuiScreen extends Screen {
         }
 
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(
+            double mouseX,
+            double mouseY,
+            double horizontalAmount,
+            double verticalAmount
+    ) {
+        boolean insideModuleArea = mouseX >= contentX
+                && mouseX <= panelX + panelWidth - 14
+                && mouseY >= cardViewportTop
+                && mouseY <= cardViewportBottom;
+
+        if (insideModuleArea && maximumScrollOffset > 0) {
+            int scrollDelta = (int) Math.round(verticalAmount * SCROLL_STEP);
+
+            scrollOffset = clamp(
+                    scrollOffset - scrollDelta,
+                    0,
+                    maximumScrollOffset
+            );
+
+            return true;
+        }
+
+        return super.mouseScrolled(
+                mouseX,
+                mouseY,
+                horizontalAmount,
+                verticalAmount
+        );
+    }
+
+    private static int clamp(
+            int value,
+            int minimum,
+            int maximum
+    ) {
+        return Math.max(minimum, Math.min(maximum, value));
     }
 
     @Override
