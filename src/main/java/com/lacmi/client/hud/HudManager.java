@@ -3,6 +3,8 @@ package com.lacmi.client.hud;
 import com.lacmi.client.config.HudConfig;
 import com.lacmi.client.core.ModuleManager;
 import com.lacmi.client.render.LacmiRender2D;
+import com.lacmi.client.render.WeatherEffectRenderer;
+import com.lacmi.client.render.WinterThemeRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
@@ -23,6 +25,8 @@ public final class HudManager {
 
     public static void render(DrawContext context, RenderTickCounter tickCounter) {
         MinecraftClient client = MinecraftClient.getInstance();
+
+        WeatherEffectRenderer.render(context, client);
 
         if (client.player == null || client.options.hudHidden) {
             return;
@@ -49,11 +53,12 @@ public final class HudManager {
         int x = HudConfig.getX("watermark", 8);
         int y = HudConfig.getY("watermark", 8);
 
-        LacmiRender2D.roundedBox(context, x, y, 132, 25, 0xD91B2030);
+        LacmiRender2D.roundedBox(context, x, y, 148, 25, 0xD91B2030);
         LacmiRender2D.roundedBox(context, x + 4, y + 4, 17, 17, 0xFF758BFA);
         LacmiRender2D.centeredText(context, client.textRenderer, "L", x + 12, y + 8, 0xFFFFFFFF);
         LacmiRender2D.text(context, client.textRenderer, "LACMI", x + 27, y + 5, 0xFFFFFFFF);
         LacmiRender2D.text(context, client.textRenderer, "CLIENT", x + 27, y + 15, 0xFFB9C2D8);
+        WinterThemeRenderer.drawHudAccent(context, x + 132, y + 8);
     }
 
     private static void drawFps(DrawContext context, MinecraftClient client) {

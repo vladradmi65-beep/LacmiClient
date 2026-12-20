@@ -43,6 +43,10 @@ public final class LacmiRender3D {
         WorldRenderEvents.AFTER_ENTITIES.register(LacmiRender3D::renderWorld);
     }
 
+    public static boolean isInitialized() {
+        return initialized;
+    }
+
     private static void renderWorld(WorldRenderContext context) {
         boolean renderCrops = ModuleManager.isEnabled("crop_esp_3d");
         boolean renderItems = ModuleManager.isEnabled("item_esp_3d");

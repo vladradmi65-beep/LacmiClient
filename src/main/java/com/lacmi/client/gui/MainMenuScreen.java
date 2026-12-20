@@ -1,6 +1,7 @@
 package com.lacmi.client.gui;
 
 import com.lacmi.client.render.LacmiRender2D;
+import com.lacmi.client.render.WinterThemeRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
@@ -16,6 +17,7 @@ public final class MainMenuScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         context.fillGradient(0, 0, width, height, 0xFF11182B, 0xFF080B13);
+        WinterThemeRenderer.drawMenuDecoration(context, width, height);
 
         int panelWidth = Math.min(520, width - 32);
         int panelHeight = Math.min(330, height - 32);
@@ -26,7 +28,7 @@ public final class MainMenuScreen extends Screen {
         LacmiRender2D.roundedBox(context, x + 25, y + 25, 42, 42, 0xFF8297F8);
         LacmiRender2D.centeredText(context, textRenderer, "L", x + 46, y + 38, 0xFFFFFFFF);
         LacmiRender2D.text(context, textRenderer, "LacmiClient", x + 80, y + 28, 0xFFFFFFFF);
-        LacmiRender2D.text(context, textRenderer, "A clean new way to play.", x + 80, y + 46, 0xFF9EABC5);
+        LacmiRender2D.text(context, textRenderer, "New Year Edition  •  2027", x + 80, y + 46, 0xFF9EABC5);
         LacmiRender2D.text(context, textRenderer, "MINECRAFT 1.21.4  •  FABRIC", x + 27, y + 88, 0xFF7F8CA8);
 
         int buttonWidth = (panelWidth - 74) / 2;
@@ -38,7 +40,7 @@ public final class MainMenuScreen extends Screen {
         drawMenuButton(context, secondX, firstY, buttonWidth, buttonHeight, "Multiplayer", mouseX, mouseY);
         drawMenuButton(context, firstX, firstY + 62, buttonWidth, buttonHeight, "Options", mouseX, mouseY);
         drawMenuButton(context, secondX, firstY + 62, buttonWidth, buttonHeight, "Client modules", mouseX, mouseY);
-        LacmiRender2D.text(context, textRenderer, "LACMI CLIENT  •  FOUNDATION BUILD", x + 26, y + panelHeight - 30, 0xFF73809B);
+        LacmiRender2D.text(context, textRenderer, "LACMI CLIENT  •  WINTER UPDATE 2027", x + 26, y + panelHeight - 30, 0xFF73809B);
     }
 
     private void drawMenuButton(DrawContext context, int x, int y, int w, int h, String label, int mouseX, int mouseY) {

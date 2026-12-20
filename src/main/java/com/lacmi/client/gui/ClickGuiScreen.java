@@ -4,6 +4,7 @@ import com.lacmi.client.core.Module;
 import com.lacmi.client.core.ModuleCategory;
 import com.lacmi.client.core.ModuleManager;
 import com.lacmi.client.render.LacmiRender2D;
+import com.lacmi.client.render.WinterThemeRenderer;
 import com.lacmi.client.setting.ModuleSetting;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -104,6 +105,13 @@ public final class ClickGuiScreen extends Screen {
                 54,
                 0xFF1B2336
         );
+
+        WinterThemeRenderer.drawGuiHeader(
+                context,
+                panelX + 3,
+                panelY + 53,
+                panelWidth - 6
+        );
     }
 
     private void drawHeader(DrawContext context) {
@@ -144,19 +152,19 @@ public final class ClickGuiScreen extends Screen {
                 0xFF2A3348
         );
 
-        int tabY = panelY + 76;
+        int tabY = panelY + 68;
 
         for (ModuleCategory category : ModuleCategory.values()) {
-            int y = tabY + category.ordinal() * 43;
+            int y = tabY + category.ordinal() * 34;
             boolean selected = category == selectedCategory;
 
             if (selected) {
                 LacmiRender2D.roundedBox(
                         context,
                         panelX + 12,
-                        y - 7,
+                        y - 5,
                         SIDEBAR_WIDTH - 24,
-                        32,
+                        28,
                         0xFF303E5D
                 );
 
@@ -466,8 +474,8 @@ public final class ClickGuiScreen extends Screen {
 
             if (mouseX >= panelX + 10
                     && mouseX <= panelX + SIDEBAR_WIDTH - 10
-                    && mouseY >= y - 8
-                    && mouseY <= y + 28) {
+                    && mouseY >= y - 6
+                    && mouseY <= y + 23) {
                 selectedCategory = category;
                 scrollOffset = 0;
                 return true;
