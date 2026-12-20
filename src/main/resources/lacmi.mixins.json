@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.lacmi.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ScreenAccessor",
+    "TitleScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
