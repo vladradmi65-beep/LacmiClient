@@ -117,7 +117,7 @@ public final class LacmiClient implements ClientModInitializer {
 
                     if (!updated) {
                         context.getSource().sendFeedback(Text.literal(
-                                "Use watermark, fps, coords or totems."
+                                "Use watermark, fps, coords, totems, target, armor, inventory, potions or cooldowns."
                         ));
 
                         return 0;
@@ -324,7 +324,7 @@ public final class LacmiClient implements ClientModInitializer {
 
         if (!ServerHelperConfig.isSupportedProfile(profile)) {
             source.sendFeedback(Text.literal(
-                    "Unknown profile. Use funtime, holyworld or reallyworld."
+                    "Invalid profile. Use 1-24 letters, numbers, _ or -."
             ));
 
             return 0;

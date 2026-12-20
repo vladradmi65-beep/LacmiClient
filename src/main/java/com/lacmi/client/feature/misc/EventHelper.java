@@ -14,8 +14,8 @@ import java.util.regex.Pattern;
  *
  * EventHelper does not guess an event schedule or query an undocumented
  * server endpoint. It only parses information actually announced by the
- * server, remembers the latest anarchy number and presents a local command
- * suggestion such as ".event anarchy 16".
+ * server, remembers the latest announced anarchy number and presents the
+ * server's /event command as a local suggestion.
  *
  * The suggested command is displayed locally. It is never sent to a server
  * automatically.

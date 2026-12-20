@@ -30,7 +30,7 @@ A client-side Fabric mod for Minecraft 1.21.4.
 ### Render
 - CropESP3D draws depth-tested 3D outline boxes around nearby mature vanilla crops.
 - ItemESP3D draws depth-tested boxes around nearby dropped items and optionally experience orbs.
-- Ambience is a local weather overlay with OFF, SNOW, BLIZZARD, RAIN and THUNDER modes plus adjustable intensity. Snow and blizzard also spawn vanilla snowflake particles around the local player. It does not change server-side weather or Minecraft's gamma option.
+- Ambience emits true 3D world particles around the local player with OFF, SNOW, BLIZZARD, RAIN and THUNDER modes plus adjustable intensity. There is no flat screen-space weather overlay. It does not change server-side weather or Minecraft's gamma option.
 - CustomHand scales and horizontally offsets the first-person held-item render.
 - Crop and item overlays use Fabric's AFTER_ENTITIES render callback and the normal depth-tested line layer; boxes are occluded by terrain.
 - NewYearTheme adds winter decorations to the Click GUI, main menu and watermark.
@@ -48,14 +48,14 @@ A client-side Fabric mod for Minecraft 1.21.4.
 ### Misc
 - QuickCommands module.
 - EventHelper listens for server chat and system messages containing an event announcement and an anarchy number.
-- A detected announcement is presented locally as a suggested command, for example `.event anarchy 16`.
-- `/lacmi helper next-event` prints the most recently detected suggestion.
-- `/lacmi helper event` sends the server command `/event` once when requested; it is not sent automatically.
-- FuntimeHelper, HolyWorldHelper and ReallyWorldHelper provide separate user-configurable command profiles.
-- Save a shortcut with `/lacmi helper set funtime event /event`.
-- Run it with `/lacmi helper run funtime event`; the matching profile module must be enabled in the Misc tab.
-- List a profile's shortcuts with `/lacmi helper list funtime`.
-- Profile shortcuts are stored in `config/lacmi-server-helpers.properties`; no unknown server-specific commands are assumed.
+- A detected announcement is presented locally with the actual `/event` command.
+- `/lacmi helper event` sends the server command `/event` once when requested; it requires EventHelper to be enabled and does not spam automatically.
+- `/lacmi helper next-event` prints the most recently detected event command.
+- FuntimeHelper, HolyWorldHelper and ReallyWorldHelper provide separate user-configurable command profiles, and UniversalServerHelper supports any profile name you choose.
+- Save a shortcut with `/lacmi helper set myserver event /event`.
+- Run it with `/lacmi helper run myserver event`; enable UniversalServerHelper for custom profile names or the matching preset helper in the Misc tab.
+- List a profile's shortcuts with `/lacmi helper list myserver`.
+- Profile shortcuts are stored in `config/lacmi-server-helpers.properties`; the server still has to recognize the command you send.
 
 ### Combat
 - The Combat tab and its planned module cards are present in the Click GUI.
@@ -66,6 +66,11 @@ A client-side Fabric mod for Minecraft 1.21.4.
 - FPS.
 - Coordinates.
 - Totem counter.
+- TargetHUD shows the living entity under the crosshair, current health and distance.
+- ArmorHUD displays equipped armor slots and stack durability/count overlays.
+- InventoryHUD counts totems, pearls, golden apples and enchanted golden apples.
+- PotionHUD lists up to five active effects and their remaining duration.
+- CooldownHUD shows cooldown state for ender pearls, wind charges and shields.
 - Position data is saved in `config/lacmi-client-hud.properties`.
 
 Move a HUD element from chat:
@@ -75,6 +80,11 @@ Move a HUD element from chat:
 /lacmi hud set fps 12 34
 /lacmi hud set coords 12 56
 /lacmi hud set totems 12 80
+/lacmi hud set target 12 112
+/lacmi hud set armor 300 690
+/lacmi hud set inventory 12 145
+/lacmi hud set potions 12 174
+/lacmi hud set cooldowns 12 245
 /lacmi hud reset
 ```
 
@@ -83,9 +93,10 @@ Each module can expose strongly typed Boolean or Number settings. Up to two sett
 
 ## Rendering audit and diagnostics
 - The Lacmi 2D drawing facade includes rectangles, rounded panels, outlines, gradients and pixel-art snowflakes.
-- The HUD callback draws weather overlays before optional HUD modules, so Ambience can still display its local weather effect when the vanilla HUD is hidden.
-- Click GUI cards are clipped and scrollable; category tabs fit on compact screen heights.
+- The HUD callback draws only HUD widgets; weather is emitted as in-world particles and is not a 2D overlay.
+- Click GUI cards are clipped and scrollable; tab hitboxes use the same spacing as their rendered labels.
 - `/lacmi diagnostics` reports module counts, enabled and planned modules, HUD/world renderer registration and the selected local weather mode.
+- World weather effects and HUD panels are client-side. Server commands only work when the joined server implements them; a client mod cannot grant server permissions or make an unsupported command exist.
 - Combat automation cards remain intentionally unimplemented and are shown as SOON rather than appearing functional.
 
 ## Build
