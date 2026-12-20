@@ -8,11 +8,13 @@ import com.lacmi.client.gui.ClickGuiScreen;
 import com.lacmi.client.hud.HudManager;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
@@ -20,7 +22,6 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
-import static com.mojang.brigadier.builder.RequiredArgumentBuilder.argument;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
 
 /**
@@ -74,68 +75,9 @@ public final class LacmiClient implements ClientModInitializer {
     private void registerClientCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(literal("lacmi")
-                    .then(literal("hud")
-                            .then(literal("set")
-                                    .then(argument<FabricClientCommandSource, String>("element", StringArgumentType.word())
-                                            .then(argument<FabricClientCommandSource, Integer>("x", IntegerArgumentType.integer(0))
-                                                    .then(argument<FabricClientCommandSource, Integer>("y", IntegerArgumentType.integer(0))
-                                                            .executes(context -> {
-                                                                String element = StringArgumentType
-                                                                        .getString(context, "element")
-                                                                        .toLowerCase();
-
-                                                                int x = IntegerArgumentType.getInteger(context, "x");
-                                                                int y = IntegerArgumentType.getInteger(context, "y");
-
-                                                                boolean updated = HudConfig.setPosition(element, x, y);
-
-                                                                if (!updated) {
-                                                                    context.getSource().sendFeedback(Text.literal(
-                                                                            "Use watermark, fps, coords or totems."
-                                                                    ));
-
-                                                                    return 0;
-                                                                }
-
-                                                                context.getSource().sendFeedback(Text.literal(
-                                                                        "Saved " + element + " position: " + x + ", " + y
-                                                                ));
-
-                                                                return 1;
-                                                            })))))
-                            .then(literal("reset")
-                                    .executes(context -> {
-                                        HudConfig.reset();
-                                        context.getSource().sendFeedback(Text.literal("Lacmi HUD positions reset."));
-                                        return 1;
-                                    })))
-                    .then(literal("helper")
-                            .then(literal("event")
-                                    .executes(context -> sendEventCommand(context.getSource().getClient())))
-                            .then(literal("help")
-                                    .executes(context -> {
-                                        context.getSource().sendFeedback(Text.literal(
-                                                "Lacmi helpers: /lacmi helper event"
-                                        ));
-
-                                        context.getSource().sendFeedback(Text.literal(
-                                                "The event shortcut sends /event only when you run this command."
-                                        ));
-
-                                        return 1;
-                                    })))
-                    .then(literal("info")
-                            .executes(context -> {
-                                context.getSource().sendFeedback(Text.literal(
-                                        "LacmiClient 0.1.0 | Minecraft 1.21.4 | Fabric"
-                                ));
-
-                                context.getSource().sendFeedback(Text.literal(
-                                        "GUI: Right Shift | HUD: /lacmi hud set ..."
-                                ));
-
-                                return 1;
-                            }))
+                    .then(createHudCommand())
+                    .then(createHelperCommand())
+                    .then(createInfoCommand())
                     .executes(context -> {
                         context.getSource().sendFeedback(Text.literal(
                                 "Usage: /lacmi hud set, /lacmi helper help, /lacmi info"
@@ -144,6 +86,91 @@ public final class LacmiClient implements ClientModInitializer {
                         return 1;
                     }));
         });
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> createHudCommand() {
+        RequiredArgumentBuilder<FabricClientCommandSource, Integer> yArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, Integer>argument(
+                        "y",
+                        IntegerArgumentType.integer(0)
+                ).executes(context -> {
+                    String element = StringArgumentType.getString(context, "element").toLowerCase();
+                    int x = IntegerArgumentType.getInteger(context, "x");
+                    int y = IntegerArgumentType.getInteger(context, "y");
+
+                    boolean updated = HudConfig.setPosition(element, x, y);
+
+                    if (!updated) {
+                        context.getSource().sendFeedback(Text.literal(
+                                "Use watermark, fps, coords or totems."
+                        ));
+
+                        return 0;
+                    }
+
+                    context.getSource().sendFeedback(Text.literal(
+                            "Saved " + element + " position: " + x + ", " + y
+                    ));
+
+                    return 1;
+                });
+
+        RequiredArgumentBuilder<FabricClientCommandSource, Integer> xArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, Integer>argument(
+                        "x",
+                        IntegerArgumentType.integer(0)
+                ).then(yArgument);
+
+        RequiredArgumentBuilder<FabricClientCommandSource, String> elementArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "element",
+                        StringArgumentType.word()
+                ).then(xArgument);
+
+        return literal("hud")
+                .then(literal("set").then(elementArgument))
+                .then(literal("reset")
+                        .executes(context -> {
+                            HudConfig.reset();
+                            context.getSource().sendFeedback(Text.literal(
+                                    "Lacmi HUD positions reset."
+                            ));
+
+                            return 1;
+                        }));
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> createHelperCommand() {
+        return literal("helper")
+                .then(literal("event")
+                        .executes(context -> sendEventCommand(context.getSource().getClient())))
+                .then(literal("help")
+                        .executes(context -> {
+                            context.getSource().sendFeedback(Text.literal(
+                                    "Lacmi helpers: /lacmi helper event"
+                            ));
+
+                            context.getSource().sendFeedback(Text.literal(
+                                    "The shortcut sends /event only when you run this command."
+                            ));
+
+                            return 1;
+                        }));
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> createInfoCommand() {
+        return literal("info")
+                .executes(context -> {
+                    context.getSource().sendFeedback(Text.literal(
+                            "LacmiClient 0.1.0 | Minecraft 1.21.4 | Fabric"
+                    ));
+
+                    context.getSource().sendFeedback(Text.literal(
+                            "GUI: Right Shift | HUD: /lacmi hud set ..."
+                    ));
+
+                    return 1;
+                });
     }
 
     private static int sendEventCommand(MinecraftClient client) {
