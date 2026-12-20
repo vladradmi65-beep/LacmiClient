@@ -14,6 +14,8 @@ import com.lacmi.client.feature.pve.PveFeatureController;
 import com.lacmi.client.feature.pve.ResourceAutomationController;
 import com.lacmi.client.render.CropESP3D;
 import com.lacmi.client.render.LacmiRender3D;
+import com.lacmi.client.render.RegionMarkerController;
+import com.lacmi.client.render.OreESPScanner;
 import com.lacmi.client.gui.ClickGuiScreen;
 import com.lacmi.client.hud.HudManager;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -27,6 +29,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
@@ -58,6 +61,7 @@ public final class LacmiClient implements ClientModInitializer {
         registerHudRenderer();
         LacmiRender3D.initialize();
         EventHelper.initialize();
+        RegionMarkerController.initialize();
         registerClientCommands();
     }
 
@@ -87,6 +91,8 @@ public final class LacmiClient implements ClientModInitializer {
             ResourceAutomationController.tick(client);
             VisualFeatureController.tick(client);
             CropESP3D.tick(client);
+            RegionMarkerController.tick(client);
+            OreESPScanner.tick(client);
         });
     }
 
@@ -104,6 +110,8 @@ public final class LacmiClient implements ClientModInitializer {
                     .then(createInfoCommand())
                     .then(createDiagnosticsCommand())
                     .then(createMacroCommand())
+                    .then(createLeaveCommand())
+                    .then(createRegionMarkerCommand())
                     .executes(context -> {
                         context.getSource().sendFeedback(Text.literal(
                                 "Usage: /lacmi hud set, /lacmi helper help, /lacmi info"
@@ -536,6 +544,79 @@ public final class LacmiClient implements ClientModInitializer {
         ), false);
 
         return 1;
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> createLeaveCommand() {
+        return literal("leave").executes(context -> {
+            MinecraftClient client = context.getSource().getClient();
+
+            if (!ModuleManager.isEnabled("leave_helper")) {
+                context.getSource().sendFeedback(Text.literal(
+                        "Enable LeaveHelper in the Misc category first."
+                ));
+                return 0;
+            }
+
+            if (client.world == null) {
+                context.getSource().sendFeedback(Text.literal("You are not in a world."));
+                return 0;
+            }
+
+            client.disconnect();
+            client.setScreen(new TitleScreen());
+            return 1;
+        });
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> createRegionMarkerCommand() {
+        return literal("rg")
+                .then(literal("list").executes(context -> {
+                    MinecraftClient client = context.getSource().getClient();
+                    if (client.world == null) {
+                        context.getSource().sendFeedback(Text.literal("Join a world first."));
+                        return 0;
+                    }
+
+                    String dimension = client.world.getRegistryKey().getValue().toString();
+                    java.util.List<RegionMarkerController.RegionMarker> markers =
+                            RegionMarkerController.getMarkers(dimension);
+
+                    if (markers.isEmpty()) {
+                        context.getSource().sendFeedback(Text.literal("No Lacmi RG markers in this dimension."));
+                        return 1;
+                    }
+
+                    context.getSource().sendFeedback(Text.literal("Saved local RG markers:"));
+                    for (RegionMarkerController.RegionMarker marker : markers) {
+                        var position = marker.position();
+                        context.getSource().sendFeedback(Text.literal(
+                                marker.material() + " @ " + position.getX() + " "
+                                        + position.getY() + " " + position.getZ()
+                        ));
+                    }
+                    return markers.size();
+                }))
+                .then(literal("clear").executes(context -> {
+                    MinecraftClient client = context.getSource().getClient();
+                    if (client.world == null) {
+                        context.getSource().sendFeedback(Text.literal("Join a world first."));
+                        return 0;
+                    }
+
+                    String dimension = client.world.getRegistryKey().getValue().toString();
+                    int removed = RegionMarkerController.clearDimension(dimension);
+                    context.getSource().sendFeedback(Text.literal(
+                            "Removed " + removed + " local RG marker(s) from this dimension."
+                    ));
+                    return 1;
+                }))
+                .then(literal("clear-all").executes(context -> {
+                    int removed = RegionMarkerController.clearAll();
+                    context.getSource().sendFeedback(Text.literal(
+                            "Removed " + removed + " local RG marker(s)."
+                    ));
+                    return 1;
+                }));
     }
 
     private LiteralArgumentBuilder<FabricClientCommandSource> createDiagnosticsCommand() {

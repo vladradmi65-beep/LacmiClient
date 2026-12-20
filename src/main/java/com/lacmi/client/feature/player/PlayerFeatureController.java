@@ -5,6 +5,11 @@ import com.lacmi.client.setting.BooleanSetting;
 import com.lacmi.client.setting.NumberSetting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.block.BlockState;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.text.Text;
 
 /**
@@ -24,6 +29,7 @@ public final class PlayerFeatureController {
     private static boolean displayedFlightPermissionWarning;
 
     private static long antiAfkTicks;
+    private static BlockPos lastAutoToolTarget;
 
     private PlayerFeatureController() {
     }
@@ -36,17 +42,58 @@ public final class PlayerFeatureController {
             enabledFlightByModule = false;
             displayedFlightPermissionWarning = false;
             antiAfkTicks = 0L;
+            lastAutoToolTarget = null;
             return;
         }
 
         if (client.currentScreen != null) {
+            lastAutoToolTarget = null;
             restoreSprintState(player);
             return;
         }
 
+        tickAutoTool(client, player);
         tickAutoSprint(client, player);
         tickAntiAfk(client, player);
         tickFly(player);
+    }
+
+    private static void tickAutoTool(
+            MinecraftClient client,
+            ClientPlayerEntity player
+    ) {
+        if (!ModuleManager.isEnabled("auto_tool")
+                || !client.options.attackKey.isPressed()
+                || !(client.crosshairTarget instanceof BlockHitResult target)
+                || target.getType() != HitResult.Type.BLOCK) {
+            lastAutoToolTarget = null;
+            return;
+        }
+
+        BlockPos targetPosition = target.getBlockPos();
+        if (targetPosition.equals(lastAutoToolTarget)) {
+            return;
+        }
+
+        BlockState targetState = client.world.getBlockState(targetPosition);
+        int bestSlot = player.getInventory().selectedSlot;
+        float bestSpeed = player.getInventory().getStack(bestSlot)
+                .getMiningSpeedMultiplier(targetState);
+
+        for (int slot = 0; slot < 9; slot++) {
+            ItemStack stack = player.getInventory().getStack(slot);
+            float speed = stack.getMiningSpeedMultiplier(targetState);
+            if (speed > bestSpeed) {
+                bestSpeed = speed;
+                bestSlot = slot;
+            }
+        }
+
+        if (bestSlot != player.getInventory().selectedSlot) {
+            player.getInventory().selectedSlot = bestSlot;
+        }
+
+        lastAutoToolTarget = targetPosition.toImmutable();
     }
 
     private static void tickAutoSprint(

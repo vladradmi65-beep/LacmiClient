@@ -229,6 +229,63 @@ public final class ModuleManager {
 
         register(itemEsp);
 
+        Module newYearHat = new Module(
+                "new_year_hat",
+                "NewYearHat",
+                "A festive Santa hat with a white brim, pom-pom and optional snowflakes.",
+                ModuleCategory.RENDER,
+                true,
+                false
+        );
+
+        newYearHat.addSetting(new ModeSetting(
+                "targets",
+                "Targets",
+                "Choose whether the Santa hat is drawn above yourself or every player.",
+                "SELF",
+                "SELF",
+                "ALL"
+        ));
+
+        newYearHat.addSetting(new BooleanSetting(
+                "snowflakes",
+                "Snowflakes",
+                "Draw small festive snow accents around the hat.",
+                true
+        ));
+
+        register(newYearHat);
+
+        Module oreEsp = new Module(
+                "ore_esp",
+                "OreESP",
+                "Show outlines around common ores in already loaded nearby chunks.",
+                ModuleCategory.RENDER,
+                true,
+                false
+        );
+
+        oreEsp.addSetting(new NumberSetting(
+                "range",
+                "Scan range",
+                "Horizontal scan radius. Only already loaded chunks are inspected.",
+                12.0D,
+                4.0D,
+                16.0D,
+                2.0D
+        ));
+
+        register(oreEsp);
+
+        register(new Module(
+                "region_marker",
+                "RGMarker",
+                "Save a local RG waypoint when you place diamond, iron, gold or netherite blocks.",
+                ModuleCategory.RENDER,
+                true,
+                true
+        ));
+
         register(new Module(
                 "winter_theme",
                 "NewYearTheme",
@@ -308,6 +365,15 @@ public final class ModuleManager {
                 ModuleCategory.MISC,
                 true,
                 false
+        ));
+
+        register(new Module(
+                "leave_helper",
+                "LeaveHelper",
+                "Disconnect from the current world with /lacmi leave.",
+                ModuleCategory.MISC,
+                true,
+                true
         ));
 
         register(new Module(
@@ -402,6 +468,17 @@ public final class ModuleManager {
         ));
 
         register(antiAfk);
+
+        Module autoTool = new Module(
+                "auto_tool",
+                "AutoTool",
+                "Select the best hotbar mining tool while the normal attack key is held.",
+                ModuleCategory.PLAYER,
+                true,
+                false
+        );
+
+        register(autoTool);
 
         register(new Module(
                 "fly",
