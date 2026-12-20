@@ -70,6 +70,27 @@ public final class ModuleManager {
                 true
         ));
 
+        Module cropEsp3D = new Module(
+                "crop_esp_3d",
+                "CropESP3D",
+                "Draw depth-tested 3D outlines around nearby mature crops.",
+                ModuleCategory.RENDER,
+                true,
+                false
+        );
+
+        cropEsp3D.addSetting(new NumberSetting(
+                "range",
+                "Scan range",
+                "Horizontal radius used to find mature crops for 3D rendering.",
+                6.0D,
+                3.0D,
+                12.0D,
+                1.0D
+        ));
+
+        register(cropEsp3D);
+
         register(new Module(
                 "ambience",
                 "Ambience",
@@ -98,6 +119,31 @@ public final class ModuleManager {
                 true,
                 true
         ));
+
+        Module eventHelper = new Module(
+                "event_helper",
+                "EventHelper",
+                "Read server event announcements and show the suggested event command.",
+                ModuleCategory.MISC,
+                true,
+                true
+        );
+
+        eventHelper.addSetting(new BooleanSetting(
+                "notify_chat",
+                "Chat notification",
+                "Write the detected event command into local chat.",
+                true
+        ));
+
+        eventHelper.addSetting(new BooleanSetting(
+                "notify_overlay",
+                "Actionbar notification",
+                "Also show the detected event in the action bar.",
+                false
+        ));
+
+        register(eventHelper);
 
         register(new Module(
                 "funtime_helper",

@@ -20,10 +20,16 @@ A client-side Fabric mod for Minecraft 1.21.4.
 - Opaque custom interface; no blur pass is rendered behind the menu.
 - iOS-inspired Lacmi main menu accessible from the title screen.
 - Shared 2D drawing facade in `LacmiRender2D`.
+- Dedicated world-space 3D renderer using Fabric `WorldRenderEvents` and Minecraft vertex rendering.
 
 ### Player
 - AutoSprint with configurable ground-only and item-use conditions.
 - Planned AntiAFK and Fly modules remain disabled until implemented.
+
+### Render 3D
+- CropESP3D draws depth-tested 3D outline boxes around nearby mature vanilla crops.
+- The scan range can be configured in the Render tab.
+- The 3D outlines use the regular world depth test and do not render through walls.
 
 ### PVE
 - DurabilityAlert checks the player's inventory and warns when a damageable item is close to breaking.
@@ -34,9 +40,11 @@ A client-side Fabric mod for Minecraft 1.21.4.
 
 ### Misc
 - QuickCommands module.
-- `/lacmi helper event` sends the server command `/event` once when requested.
-- `/lacmi helper help` shows the available shortcut.
-- No repeating command loop is used.
+- EventHelper listens for server chat and system messages containing an event announcement and an anarchy number.
+- A detected announcement is presented locally as a suggested command, for example `.event anarchy 16`.
+- `/lacmi helper next-event` prints the most recently detected suggestion.
+- `/lacmi helper event` sends the server command `/event` once when requested; it is not sent automatically.
+- Event notifications are configurable from the EventHelper module card.
 
 ### HUD
 - Lacmi watermark.

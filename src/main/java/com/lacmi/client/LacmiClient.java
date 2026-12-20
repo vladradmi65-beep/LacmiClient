@@ -2,8 +2,11 @@ package com.lacmi.client;
 
 import com.lacmi.client.config.HudConfig;
 import com.lacmi.client.core.ModuleManager;
+import com.lacmi.client.feature.misc.EventHelper;
 import com.lacmi.client.feature.player.PlayerFeatureController;
 import com.lacmi.client.feature.pve.PveFeatureController;
+import com.lacmi.client.render.CropESP3D;
+import com.lacmi.client.render.LacmiRender3D;
 import com.lacmi.client.gui.ClickGuiScreen;
 import com.lacmi.client.hud.HudManager;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -41,6 +44,8 @@ public final class LacmiClient implements ClientModInitializer {
         registerKeyBindings();
         registerClientTickHandlers();
         registerHudRenderer();
+        LacmiRender3D.initialize();
+        EventHelper.initialize();
         registerClientCommands();
     }
 
@@ -65,6 +70,7 @@ public final class LacmiClient implements ClientModInitializer {
 
             PlayerFeatureController.tick(client);
             PveFeatureController.tick(client);
+            CropESP3D.tick(client);
         });
     }
 
@@ -144,6 +150,24 @@ public final class LacmiClient implements ClientModInitializer {
         return literal("helper")
                 .then(literal("event")
                         .executes(context -> sendEventCommand(context.getSource().getClient())))
+                .then(literal("next-event")
+                        .executes(context -> {
+                            String latestCommand = EventHelper.getLatestCommand();
+
+                            if (latestCommand == null) {
+                                context.getSource().sendFeedback(Text.literal(
+                                        "EventHelper has not detected an event announcement yet."
+                                ));
+
+                                return 0;
+                            }
+
+                            context.getSource().sendFeedback(Text.literal(
+                                    "Latest event suggestion: " + latestCommand
+                            ));
+
+                            return 1;
+                        }))
                 .then(literal("help")
                         .executes(context -> {
                             context.getSource().sendFeedback(Text.literal(
@@ -151,7 +175,11 @@ public final class LacmiClient implements ClientModInitializer {
                             ));
 
                             context.getSource().sendFeedback(Text.literal(
-                                    "The shortcut sends /event only when you run this command."
+                                    "/lacmi helper next-event shows the latest detected event."
+                            ));
+
+                            context.getSource().sendFeedback(Text.literal(
+                                    "The /event request is sent only when you run the command."
                             ));
 
                             return 1;
