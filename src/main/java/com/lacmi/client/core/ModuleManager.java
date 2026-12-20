@@ -71,6 +71,51 @@ public final class ModuleManager {
                 true
         ));
 
+        register(new Module(
+                "target_hud",
+                "TargetHUD",
+                "Show the living entity under your crosshair, health and distance.",
+                ModuleCategory.RENDER,
+                true,
+                true
+        ));
+
+        register(new Module(
+                "armor_hud",
+                "ArmorHUD",
+                "Show equipped armor items and their durability.",
+                ModuleCategory.RENDER,
+                true,
+                true
+        ));
+
+        register(new Module(
+                "inventory_hud",
+                "InventoryHUD",
+                "Show counts for totems, pearls and golden apples.",
+                ModuleCategory.RENDER,
+                true,
+                true
+        ));
+
+        register(new Module(
+                "potion_hud",
+                "PotionHUD",
+                "Show active potion effects and remaining duration.",
+                ModuleCategory.RENDER,
+                true,
+                true
+        ));
+
+        register(new Module(
+                "cooldown_hud",
+                "CooldownHUD",
+                "Show cooldown state for pearl, wind charge and shield.",
+                ModuleCategory.RENDER,
+                true,
+                true
+        ));
+
         Module cropEsp3D = new Module(
                 "crop_esp_3d",
                 "CropESP3D",
@@ -95,7 +140,7 @@ public final class ModuleManager {
         Module ambience = new Module(
                 "ambience",
                 "Ambience",
-                "Client-side weather: snow, blizzard, rain and thunder.",
+                "True 3D world weather particles: snow, blizzard, rain and thunder.",
                 ModuleCategory.RENDER,
                 true,
                 false
@@ -104,7 +149,7 @@ public final class ModuleManager {
         ambience.addSetting(new ModeSetting(
                 "weather_mode",
                 "Weather",
-                "Choose the local weather overlay. OFF disables weather effects.",
+                "Choose the 3D weather particles around your player. OFF disables weather.",
                 "SNOW",
                 "OFF",
                 "SNOW",
@@ -254,6 +299,15 @@ public final class ModuleManager {
                 ModuleCategory.MISC,
                 true,
                 false
+        ));
+
+        register(new Module(
+                "server_helper",
+                "UniversalServerHelper",
+                "Run command shortcuts you define for any server profile.",
+                ModuleCategory.MISC,
+                true,
+                true
         ));
     }
 

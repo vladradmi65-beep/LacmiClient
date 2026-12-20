@@ -89,7 +89,7 @@ public final class EventHelper {
             return;
         }
 
-        String suggestedCommand = ".event anarchy " + anarchyNumber;
+        String suggestedCommand = "/event";
 
         if (suggestedCommand.equals(latestCommand)
                 && receivedMessage.equals(latestSourceMessage)) {
@@ -101,18 +101,20 @@ public final class EventHelper {
 
         MinecraftClient client = MinecraftClient.getInstance();
 
-        client.execute(() -> publishDetection(client, suggestedCommand));
+        client.execute(() -> publishDetection(client, suggestedCommand, anarchyNumber));
     }
 
     private static void publishDetection(
             MinecraftClient client,
-            String suggestedCommand
+            String suggestedCommand,
+            int anarchyNumber
     ) {
         if (client.player == null) {
             return;
         }
 
-        String chatMessage = "Lacmi EventHelper: ближайший ивент — " + suggestedCommand;
+        String chatMessage = "Lacmi EventHelper: событие на анархии " + anarchyNumber
+                + " — команда " + suggestedCommand;
 
         boolean notifyChat = ModuleManager
                 .getBooleanSetting("event_helper", "notify_chat")
@@ -130,7 +132,7 @@ public final class EventHelper {
 
         if (notifyOverlay && client.inGameHud != null) {
             client.inGameHud.setOverlayMessage(
-                    Text.literal("Event: " + suggestedCommand),
+                    Text.literal("Event: " + suggestedCommand + " | Anarchy " + anarchyNumber),
                     false
             );
         }

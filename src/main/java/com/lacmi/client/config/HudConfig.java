@@ -81,7 +81,12 @@ public final class HudConfig {
         return "watermark".equals(id)
                 || "fps".equals(id)
                 || "coords".equals(id)
-                || "totems".equals(id);
+                || "totems".equals(id)
+                || "target".equals(id)
+                || "armor".equals(id)
+                || "inventory".equals(id)
+                || "potions".equals(id)
+                || "cooldowns".equals(id);
     }
 
     private static void save() {

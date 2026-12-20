@@ -467,14 +467,14 @@ public final class ClickGuiScreen extends Screen {
             return super.mouseClicked(mouseX, mouseY, button);
         }
 
-        int tabY = panelY + 76;
+        int tabY = panelY + 68;
 
         for (ModuleCategory category : ModuleCategory.values()) {
-            int y = tabY + category.ordinal() * 43;
+            int y = tabY + category.ordinal() * 34;
 
             if (mouseX >= panelX + 10
                     && mouseX <= panelX + SIDEBAR_WIDTH - 10
-                    && mouseY >= y - 6
+                    && mouseY >= y - 5
                     && mouseY <= y + 23) {
                 selectedCategory = category;
                 scrollOffset = 0;

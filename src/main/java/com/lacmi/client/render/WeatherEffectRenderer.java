@@ -3,20 +3,16 @@ package com.lacmi.client.render;
 import com.lacmi.client.core.ModuleManager;
 import com.lacmi.client.setting.NumberSetting;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
 import net.minecraft.particle.ParticleTypes;
 
 import java.util.Random;
 
 /**
- * Client-side weather effects for Ambience.
- * Snow and blizzard emit vanilla snowflake particles around the local player;
- * every weather mode also has a 2D overlay drawn with LacmiRender2D.
- * Server weather and Minecraft video settings are not modified.
+ * World-space Ambience weather. All effects are emitted as native 3D Minecraft
+ * particles around the local player; there is deliberately no 2D screen overlay.
  */
 public final class WeatherEffectRenderer {
-    private static final Random RANDOM = new Random(0x1AC11L);
-    private static final int MAX_SCREEN_PARTICLES = 220;
+    private static final Random RANDOM = new Random();
     private static long ticks;
 
     private WeatherEffectRenderer() {
@@ -24,6 +20,7 @@ public final class WeatherEffectRenderer {
 
     public static void tick(MinecraftClient client) {
         ticks++;
+
         if (!ModuleManager.isEnabled("ambience")
                 || client.player == null
                 || client.world == null
@@ -32,123 +29,107 @@ public final class WeatherEffectRenderer {
         }
 
         String mode = getCurrentMode();
-        if (!"SNOW".equals(mode) && !"BLIZZARD".equals(mode)) return;
-
-        double intensity = ModuleManager.getNumberSetting("ambience", "intensity")
-                .map(NumberSetting::getValue).orElse(1.0D);
-        int baseCount = "BLIZZARD".equals(mode) ? 5 : 2;
-        int count = Math.max(1, Math.min(10, (int) Math.round(baseCount * intensity)));
-        double wind = "BLIZZARD".equals(mode) ? 0.055D : 0.012D;
-
-        for (int index = 0; index < count; index++) {
-            double angle = RANDOM.nextDouble() * Math.PI * 2.0D;
-            double radius = 4.0D + RANDOM.nextDouble() * 8.0D;
-            double x = client.player.getX() + Math.cos(angle) * radius;
-            double y = client.player.getY() + 3.0D + RANDOM.nextDouble() * 6.0D;
-            double z = client.player.getZ() + Math.sin(angle) * radius;
-            double gust = 0.5D + RANDOM.nextDouble();
-            double velocityX = Math.sin(ticks * 0.025D) * wind * gust;
-            double velocityZ = Math.cos(ticks * 0.019D) * wind * gust;
-
-            client.world.addParticle(
-                    ParticleTypes.SNOWFLAKE,
-                    x, y, z,
-                    velocityX, -0.035D, velocityZ
-            );
+        if ("OFF".equals(mode)) {
+            return;
         }
-    }
 
-    public static void render(DrawContext context, MinecraftClient client) {
-        if (client.player == null || client.world == null
-                || !ModuleManager.isEnabled("ambience")) return;
-
-        String mode = getCurrentMode();
-        if ("OFF".equals(mode)) return;
-
-        int width = context.getScaledWindowWidth();
-        int height = context.getScaledWindowHeight();
         double intensity = ModuleManager.getNumberSetting("ambience", "intensity")
-                .map(NumberSetting::getValue).orElse(1.0D);
+                .map(NumberSetting::getValue)
+                .orElse(1.0D);
 
         switch (mode) {
-            case "SNOW" -> drawSnow(context, width, height, intensity, 0.35D, false);
-            case "BLIZZARD" -> {
-                context.fill(0, 0, width, height, 0x12DCEEFF);
-                drawSnow(context, width, height, intensity, 2.8D, true);
-            }
-            case "RAIN" -> drawRain(context, width, height, intensity, false);
-            case "THUNDER" -> drawRain(context, width, height, intensity, true);
+            case "SNOW" -> spawnSnow(client, intensity, false);
+            case "BLIZZARD" -> spawnSnow(client, intensity, true);
+            case "RAIN" -> spawnRain(client, intensity, false);
+            case "THUNDER" -> spawnRain(client, intensity, true);
             default -> {
             }
         }
     }
 
     public static String getCurrentMode() {
-        if (!ModuleManager.isEnabled("ambience")) return "OFF";
+        if (!ModuleManager.isEnabled("ambience")) {
+            return "OFF";
+        }
+
         return ModuleManager.getModeSetting("ambience", "weather_mode")
-                .map(setting -> setting.getValue()).orElse("OFF");
+                .map(setting -> setting.getValue())
+                .orElse("OFF");
     }
 
     public static long getTicks() {
         return ticks;
     }
 
-    private static void drawSnow(
-            DrawContext context,
-            int width,
-            int height,
+    private static void spawnSnow(
+            MinecraftClient client,
             double intensity,
-            double windStrength,
             boolean blizzard
     ) {
-        int count = Math.max(20, Math.min(MAX_SCREEN_PARTICLES,
-                (int) Math.round((blizzard ? 88.0D : 48.0D) * intensity)));
-        double time = ticks;
-        int color = blizzard ? 0xCFEFFFFF : 0xBFEAF7FF;
+        int baseCount = blizzard ? 9 : 4;
+        int count = Math.max(1, Math.min(20, (int) Math.round(baseCount * intensity)));
+        double windStrength = blizzard ? 0.085D : 0.018D;
 
         for (int index = 0; index < count; index++) {
-            double seedX = fraction(Math.sin(index * 127.1D + 19.19D) * 43758.5453D);
-            double seedY = fraction(Math.sin(index * 269.5D + 73.73D) * 24634.6345D);
-            double speed = 0.20D + fraction(index * 0.61803398875D) * (blizzard ? 1.5D : 0.65D);
-            double phase = index * 0.91D;
+            double angle = RANDOM.nextDouble() * Math.PI * 2.0D;
+            double radius = 3.0D + RANDOM.nextDouble() * (blizzard ? 10.0D : 7.0D);
+            double x = client.player.getX() + Math.cos(angle) * radius;
+            double y = client.player.getY() + 3.0D + RANDOM.nextDouble() * 7.0D;
+            double z = client.player.getZ() + Math.sin(angle) * radius;
+            double gust = 0.4D + RANDOM.nextDouble();
 
-            int y = Math.floorMod((int) (seedY * (height + 32.0D)
-                    + time * speed * (blizzard ? 2.4D : 1.0D)), height + 32) - 16;
-            double drift = Math.sin(time * (blizzard ? 0.035D : 0.018D) + phase)
-                    * (blizzard ? 22.0D : 7.0D);
-            double wind = time * windStrength * (0.25D + (index % 5) * 0.12D);
-            int x = Math.floorMod((int) (seedX * (width + 36.0D) + drift + wind), width + 36) - 18;
-            int size = blizzard && index % 7 == 0 ? 5 : (index % 4 == 0 ? 4 : 3);
+            double velocityX = Math.sin((ticks * 0.035D) + angle) * windStrength * gust;
+            double velocityZ = Math.cos((ticks * 0.027D) + angle) * windStrength * gust;
 
-            LacmiRender2D.snowflake(context, x, y, size, color);
+            client.world.addParticle(
+                    ParticleTypes.SNOWFLAKE,
+                    x, y, z,
+                    velocityX, blizzard ? -0.055D : -0.025D, velocityZ
+            );
         }
     }
 
-    private static void drawRain(
-            DrawContext context,
-            int width,
-            int height,
+    private static void spawnRain(
+            MinecraftClient client,
             double intensity,
             boolean thunder
     ) {
-        if (thunder) context.fill(0, 0, width, height, 0x10101B33);
+        int baseCount = thunder ? 15 : 9;
+        int count = Math.max(2, Math.min(28, (int) Math.round(baseCount * intensity)));
 
-        int count = Math.max(30, Math.min(140, (int) Math.round(90.0D * intensity)));
         for (int index = 0; index < count; index++) {
-            double seedX = fraction(Math.sin(index * 81.13D + 17.0D) * 19341.171D);
-            double seedY = fraction(Math.sin(index * 17.71D + 91.0D) * 31817.217D);
-            int y = Math.floorMod((int) (seedY * (height + 30.0D)
-                    + ticks * (thunder ? 19.0D : 14.0D)), height + 30) - 15;
-            int x = Math.floorMod((int) (seedX * (width + 20.0D) - ticks * 0.7D), width + 20) - 10;
-            int color = thunder ? 0x789DCBFF : 0x729CC9EE;
-            LacmiRender2D.rect(context, x, y, 1, 7, color);
-            LacmiRender2D.rect(context, x - 2, y + 6, 1, 4, color);
+            double angle = RANDOM.nextDouble() * Math.PI * 2.0D;
+            double radius = 3.0D + RANDOM.nextDouble() * 9.0D;
+            double x = client.player.getX() + Math.cos(angle) * radius;
+            double y = client.player.getY() + 4.0D + RANDOM.nextDouble() * 7.0D;
+            double z = client.player.getZ() + Math.sin(angle) * radius;
+
+            double wind = thunder ? 0.045D : 0.012D;
+            double velocityX = Math.sin(ticks * 0.03D + angle) * wind;
+            double velocityZ = Math.cos(ticks * 0.025D + angle) * wind;
+
+            client.world.addParticle(
+                    ParticleTypes.RAIN,
+                    x, y, z,
+                    velocityX, -0.25D, velocityZ
+            );
         }
 
-        if (thunder && ticks % 360L < 2L) context.fill(0, 0, width, height, 0x25E9F2FF);
-    }
+        // A few world-space sparks provide a subtle storm cue without a flat flash overlay.
+        if (thunder && ticks % 48L == 0L) {
+            for (int index = 0; index < 5; index++) {
+                double x = client.player.getX() + (RANDOM.nextDouble() - 0.5D) * 12.0D;
+                double y = client.player.getY() + 2.0D + RANDOM.nextDouble() * 5.0D;
+                double z = client.player.getZ() + (RANDOM.nextDouble() - 0.5D) * 12.0D;
 
-    private static double fraction(double value) {
-        return value - Math.floor(value);
+                client.world.addParticle(
+                        ParticleTypes.ELECTRIC_SPARK,
+                        x, y, z,
+                        (RANDOM.nextDouble() - 0.5D) * 0.08D,
+                        RANDOM.nextDouble() * 0.06D,
+                        (RANDOM.nextDouble() - 0.5D) * 0.08D
+                );
+            }
+        }
     }
 }

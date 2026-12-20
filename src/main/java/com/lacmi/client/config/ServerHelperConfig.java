@@ -9,7 +9,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Properties;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 
@@ -21,10 +20,8 @@ import java.util.regex.Pattern;
  * explicitly through /lacmi helper run.
  */
 public final class ServerHelperConfig {
-    private static final Set<String> SUPPORTED_PROFILES = Set.of(
-            "funtime",
-            "holyworld",
-            "reallyworld"
+    private static final Pattern VALID_PROFILE = Pattern.compile(
+            "[a-zA-Z0-9_-]{1,24}"
     );
 
     private static final Pattern VALID_ALIAS = Pattern.compile(
@@ -64,8 +61,7 @@ public final class ServerHelperConfig {
     }
 
     public static boolean isSupportedProfile(String profile) {
-        return profile != null
-                && SUPPORTED_PROFILES.contains(profile.toLowerCase());
+        return normalizeProfile(profile) != null;
     }
 
     public static boolean setCommand(
@@ -137,7 +133,7 @@ public final class ServerHelperConfig {
 
         String normalized = profile.trim().toLowerCase();
 
-        return SUPPORTED_PROFILES.contains(normalized)
+        return VALID_PROFILE.matcher(normalized).matches()
                 ? normalized
                 : null;
     }

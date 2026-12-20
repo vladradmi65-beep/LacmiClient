@@ -191,7 +191,7 @@ public final class LacmiClient implements ClientModInitializer {
                             ));
 
                             context.getSource().sendFeedback(Text.literal(
-                                    "Save a profile shortcut: /lacmi helper set <funtime|holyworld|reallyworld> <alias> <command>"
+                                    "Save a server shortcut: /lacmi helper set <profile> <alias> <command>"
                             ));
 
                             context.getSource().sendFeedback(Text.literal(
@@ -224,7 +224,7 @@ public final class LacmiClient implements ClientModInitializer {
 
                     if (!saved) {
                         context.getSource().sendFeedback(Text.literal(
-                                "Invalid profile, alias or command. Use funtime, holyworld or reallyworld."
+                                "Invalid profile, alias or command. Use a profile name with letters, numbers, _ or -."
                         ));
 
                         return 0;
@@ -330,7 +330,10 @@ public final class LacmiClient implements ClientModInitializer {
             return 0;
         }
 
-        String moduleId = profile.toLowerCase() + "_helper";
+        String moduleId = profile.toLowerCase(java.util.Locale.ROOT) + "_helper";
+        if (ModuleManager.getModule(moduleId).isEmpty()) {
+            moduleId = "server_helper";
+        }
 
         if (!ModuleManager.isEnabled(moduleId)) {
             source.sendFeedback(Text.literal(
@@ -406,7 +409,10 @@ public final class LacmiClient implements ClientModInitializer {
             return 0;
         }
 
-        if (!ModuleManager.isEnabled("quick_commands")) {
+        if (!ModuleManager.isEnabled("event_helper")) {
+            client.player.sendMessage(Text.literal(
+                    "Lacmi EventHelper is disabled. Enable it in the Misc tab."
+            ), false);
             return 0;
         }
 
