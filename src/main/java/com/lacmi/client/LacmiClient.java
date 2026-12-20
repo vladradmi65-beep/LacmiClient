@@ -100,6 +100,7 @@ public final class LacmiClient implements ClientModInitializer {
             dispatcher.register(literal("lacmi")
                     .then(createHudCommand())
                     .then(createHelperCommand())
+                    .then(createQuickCommands())
                     .then(createInfoCommand())
                     .then(createDiagnosticsCommand())
                     .then(createMacroCommand())
@@ -239,6 +240,93 @@ public final class LacmiClient implements ClientModInitializer {
 
                             return 1;
                         }));
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> createQuickCommands() {
+        RequiredArgumentBuilder<FabricClientCommandSource, String> commandArgument =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "command",
+                        StringArgumentType.greedyString()
+                ).executes(context -> {
+                    String alias = StringArgumentType.getString(context, "alias");
+                    String command = StringArgumentType.getString(context, "command");
+                    if (!ServerHelperConfig.setCommand("global", alias, command)) {
+                        context.getSource().sendFeedback(Text.literal(
+                                "Invalid alias or command. Example: /lacmi quick set home /home"
+                        ));
+                        return 0;
+                    }
+                    context.getSource().sendFeedback(Text.literal("Saved quick command: " + alias));
+                    return 1;
+                });
+
+        RequiredArgumentBuilder<FabricClientCommandSource, String> aliasForSet =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "alias",
+                        StringArgumentType.word()
+                ).then(commandArgument);
+
+        RequiredArgumentBuilder<FabricClientCommandSource, String> aliasForRun =
+                RequiredArgumentBuilder.<FabricClientCommandSource, String>argument(
+                        "alias",
+                        StringArgumentType.word()
+                ).executes(context -> runQuickCommand(
+                        context.getSource().getClient(),
+                        StringArgumentType.getString(context, "alias"),
+                        context.getSource()
+                ));
+
+        return literal("quick")
+                .then(literal("set").then(aliasForSet))
+                .then(literal("run").then(aliasForRun))
+                .then(literal("list").executes(context -> {
+                    java.util.Map<String, String> commands = ServerHelperConfig.getCommands("global");
+                    if (commands.isEmpty()) {
+                        context.getSource().sendFeedback(Text.literal("No quick commands saved."));
+                        return 1;
+                    }
+                    context.getSource().sendFeedback(Text.literal("Saved quick commands:"));
+                    commands.forEach((alias, command) -> context.getSource().sendFeedback(
+                            Text.literal(alias + " -> /" + command)
+                    ));
+                    return commands.size();
+                }))
+                .then(literal("help").executes(context -> {
+                    context.getSource().sendFeedback(Text.literal(
+                            "/lacmi quick set <alias> <command>"
+                    ));
+                    context.getSource().sendFeedback(Text.literal(
+                            "/lacmi quick run <alias>  |  /lacmi quick list"
+                    ));
+                    return 1;
+                }));
+    }
+
+    private int runQuickCommand(
+            MinecraftClient client,
+            String alias,
+            FabricClientCommandSource source
+    ) {
+        if (!ModuleManager.isEnabled("quick_commands")) {
+            source.sendFeedback(Text.literal("Enable QuickCommands in the Misc tab first."));
+            return 0;
+        }
+        if (client.player == null || client.player.networkHandler == null) {
+            source.sendFeedback(Text.literal("Join a world before running a quick command."));
+            return 0;
+        }
+
+        String command = ServerHelperConfig.getCommand("global", alias);
+        if (command == null) {
+            source.sendFeedback(Text.literal(
+                    "Quick command not found. Add it with /lacmi quick set " + alias + " <command>."
+            ));
+            return 0;
+        }
+
+        client.player.networkHandler.sendChatCommand(command);
+        client.player.sendMessage(Text.literal("QuickCommand: sent /" + command), false);
+        return 1;
     }
 
     private LiteralArgumentBuilder<FabricClientCommandSource> createHelperCommand() {

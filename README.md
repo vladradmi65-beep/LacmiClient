@@ -37,7 +37,7 @@ A client-side Fabric mod for Minecraft 1.21.4.
 
 ### PVE
 - AutoMine continuously mines the block under the crosshair and supports an optional require-attack-key setting.
-- AutoFarm searches for visible mature wheat, carrot, potato and beetroot crops, harvests them through the normal interaction manager and can replant from matching hotbar items.
+- AutoFarm searches for visible mature wheat, carrot, potato and beetroot crops, harvests them through the normal interaction manager and can replant from matching hotbar items. Missing seeds or failed placement no longer block the farm indefinitely.
 - Nuker mines visible blocks matching the selected block inside a small configurable radius. It can be restricted to while the attack key is held.
 - DurabilityAlert checks the player's inventory and warns when a damageable item is close to breaking.
 - LowHealthAlert warns when health crosses the configured threshold.
@@ -46,7 +46,7 @@ A client-side Fabric mod for Minecraft 1.21.4.
 - Mining and farming features use normal client block interaction, respect reach and line of sight, and are disabled by default.
 
 ### Misc
-- QuickCommands module.
+- QuickCommands stores global shortcuts that work independently of a server profile. Use `/lacmi quick set home /home`, `/lacmi quick run home` and `/lacmi quick list`; QuickCommands must be enabled to run them.
 - Macros stores user-defined key-triggered chat messages or commands.
 - Configure a macro with `/lacmi macro set F6 /spawn`, list with `/lacmi macro list`, remove with `/lacmi macro remove F6`.
 - Enable the Macros module in the Misc category; each macro runs once per key press, never continuously while the key is held.
@@ -92,7 +92,7 @@ Move a HUD element from chat:
 ```
 
 ### Settings
-Each module can expose strongly typed Boolean or Number settings. Up to two settings are shown in its Click GUI card; click the left or right side of a setting row to adjust it.
+Each module can expose typed Boolean, Number or Mode settings. Up to two settings are shown in its Click GUI card; the full settings page supports scrolling. Module enabled states and all typed setting values are restored from the config at startup.
 
 ## Rendering audit and diagnostics
 - The Lacmi 2D drawing facade includes rectangles, rounded panels, outlines, gradients and pixel-art snowflakes.

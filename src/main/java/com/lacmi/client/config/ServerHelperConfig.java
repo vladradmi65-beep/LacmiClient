@@ -13,7 +13,7 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 /**
- * Stores user-defined server command shortcuts for the three server profiles.
+ * Stores user-defined global and per-server command shortcuts.
  *
  * No server-specific commands are invented or sent automatically. Players
  * define the command strings they want to use, then invoke a shortcut

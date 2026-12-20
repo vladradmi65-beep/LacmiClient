@@ -45,6 +45,7 @@ public final class ResourceAutomationController {
     private static Item currentFarmSeed;
     private static PendingReplant pendingReplant;
     private static int replantRetryTicks;
+    private static int replantAttempts;
 
     private ResourceAutomationController() {
     }
@@ -250,6 +251,7 @@ public final class ResourceAutomationController {
                             currentFarmTarget.toImmutable(),
                             currentFarmSeed
                     );
+                    replantAttempts = 0;
                 }
 
                 currentFarmTarget = null;
@@ -388,12 +390,10 @@ public final class ResourceAutomationController {
         BlockState farmlandState = client.world.getBlockState(farmlandPosition);
 
         if (!cropSpace.isAir()) {
-            if (cropSpace.getBlock() instanceof CropBlock) {
-                pendingReplant = null;
-                return false;
-            }
-
-            return true;
+            // Another crop or block already occupies the space; do not stall the farm.
+            pendingReplant = null;
+            replantAttempts = 0;
+            return false;
         }
 
         if (!farmlandState.isOf(Blocks.FARMLAND)) {
@@ -404,7 +404,9 @@ public final class ResourceAutomationController {
         int seedSlot = findHotbarItem(client.player, pendingReplant.seedItem());
 
         if (seedSlot < 0) {
-            return true;
+            pendingReplant = null;
+            replantAttempts = 0;
+            return false;
         }
 
         int previousSelectedSlot = client.player.getInventory().selectedSlot;
@@ -433,7 +435,14 @@ public final class ResourceAutomationController {
 
             if (result.isAccepted()) {
                 pendingReplant = null;
+                replantAttempts = 0;
             } else {
+                replantAttempts++;
+                if (replantAttempts >= 3) {
+                    pendingReplant = null;
+                    replantAttempts = 0;
+                    return false;
+                }
                 replantRetryTicks = REPLANT_RETRY_INTERVAL;
             }
         } finally {
@@ -576,6 +585,7 @@ public final class ResourceAutomationController {
         currentFarmSeed = null;
         pendingReplant = null;
         replantRetryTicks = 0;
+        replantAttempts = 0;
     }
 
     private record PendingReplant(

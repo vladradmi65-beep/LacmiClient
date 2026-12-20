@@ -243,7 +243,7 @@ public final class ModuleManager {
         register(new Module(
                 "quick_commands",
                 "QuickCommands",
-                "Local shortcuts for commands you choose to send.",
+                "Save, list and run your own global commands with /lacmi quick.",
                 ModuleCategory.MISC,
                 true,
                 true
