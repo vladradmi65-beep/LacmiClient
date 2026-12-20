@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "lacmi_client",
-  "version": "\${version}",
+  "version": "${version}",
   "name": "LacmiClient",
   "description": "A client-side Fabric project with a custom HUD and Click GUI.",
   "environment": "client",
