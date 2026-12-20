@@ -82,7 +82,6 @@ public final class ClickGuiScreen extends Screen {
         }
 
         LacmiRender2D.text(context, textRenderer, "Click a ready module to toggle it.", contentX, panelY + panelHeight - 28, 0xFF77839D);
-        super.render(context, mouseX, mouseY, delta);
     }
 
     @Override
