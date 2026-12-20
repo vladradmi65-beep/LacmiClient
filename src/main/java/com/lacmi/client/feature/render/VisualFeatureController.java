@@ -36,7 +36,7 @@ public final class VisualFeatureController {
         double brightness = ModuleManager
                 .getNumberSetting("ambience", "brightness")
                 .map(NumberSetting::getValue)
-                .orElse(12.0D);
+                .orElse(1.0D);
 
         client.options.getGamma().setValue(brightness);
     }

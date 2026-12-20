@@ -104,10 +104,10 @@ public final class ModuleManager {
                 "brightness",
                 "Brightness",
                 "Client gamma value applied while Ambience is enabled.",
-                12.0D,
                 1.0D,
-                16.0D,
-                1.0D
+                0.0D,
+                1.0D,
+                0.1D
         ));
 
         register(ambience);
@@ -143,33 +143,33 @@ public final class ModuleManager {
 
         register(customHand);
 
-        Module entityEsp = new Module(
-                "entity_esp_3d",
-                "EntityESP3D",
-                "Draw depth-tested 3D outlines around nearby living entities.",
+        Module itemEsp = new Module(
+                "item_esp_3d",
+                "ItemESP3D",
+                "Draw depth-tested outlines around nearby dropped items.",
                 ModuleCategory.RENDER,
                 true,
                 false
         );
 
-        entityEsp.addSetting(new NumberSetting(
+        itemEsp.addSetting(new NumberSetting(
                 "range",
                 "Render range",
-                "Maximum distance for entity outline rendering.",
-                32.0D,
+                "Maximum distance for dropped-item outlines.",
+                24.0D,
                 8.0D,
-                64.0D,
+                48.0D,
                 4.0D
         ));
 
-        entityEsp.addSetting(new BooleanSetting(
-                "players_only",
-                "Players only",
-                "Only outline other players when enabled.",
+        itemEsp.addSetting(new BooleanSetting(
+                "include_xp",
+                "Include XP orbs",
+                "Also outline nearby experience orbs.",
                 true
         ));
 
-        register(entityEsp);
+        register(itemEsp);
     }
 
     private static void registerMiscModules() {
@@ -236,92 +236,32 @@ public final class ModuleManager {
     }
 
     private static void registerCombatModules() {
-        Module triggerBot = new Module(
+        register(new Module(
                 "trigger_bot",
                 "TriggerBot",
-                "Attacks a player under the crosshair when the attack key is held.",
+                "Reserved Combat slot; no automatic attacks are implemented.",
                 ModuleCategory.COMBAT,
-                true,
+                false,
                 false
-        );
-
-        triggerBot.addSetting(new NumberSetting(
-                "range",
-                "Attack range",
-                "Maximum distance to the crosshair target.",
-                3.5D,
-                2.0D,
-                5.0D,
-                0.5D
         ));
 
-        triggerBot.addSetting(new BooleanSetting(
-                "require_attack_key",
-                "Require attack key",
-                "Only trigger while the normal attack button is held.",
-                true
-        ));
-
-        register(triggerBot);
-
-        Module aimAssist = new Module(
+        register(new Module(
                 "aim_assist",
                 "AimAssist",
-                "Gently adjusts view rotation toward a visible nearby player.",
+                "Reserved Combat slot; no automatic targeting is implemented.",
                 ModuleCategory.COMBAT,
-                true,
+                false,
                 false
-        );
-
-        aimAssist.addSetting(new NumberSetting(
-                "range",
-                "Target range",
-                "Maximum distance used to find an aim target.",
-                4.5D,
-                2.0D,
-                6.0D,
-                0.5D
         ));
 
-        aimAssist.addSetting(new NumberSetting(
-                "strength",
-                "Aim strength",
-                "Maximum rotation change in degrees per client tick.",
-                2.5D,
-                0.5D,
-                8.0D,
-                0.5D
-        ));
-
-        register(aimAssist);
-
-        Module killAura = new Module(
+        register(new Module(
                 "kill_aura",
                 "KillAura",
-                "Attacks the nearest visible player using normal attack cooldowns.",
+                "Reserved Combat slot; no automatic attacks are implemented.",
                 ModuleCategory.COMBAT,
-                true,
+                false,
                 false
-        );
-
-        killAura.addSetting(new NumberSetting(
-                "range",
-                "Attack range",
-                "Maximum distance to a target player.",
-                3.2D,
-                2.0D,
-                4.5D,
-                0.2D
         ));
-
-        killAura.addSetting(new BooleanSetting(
-                "require_attack_key",
-                "Require attack key",
-                "Only attack while the normal attack button is held.",
-                true
-        ));
-
-        register(killAura);
     }
 
     private static void registerPlayerModules() {

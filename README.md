@@ -29,10 +29,10 @@ A client-side Fabric mod for Minecraft 1.21.4.
 
 ### Render
 - CropESP3D draws depth-tested 3D outline boxes around nearby mature vanilla crops.
-- EntityESP3D draws depth-tested boxes around nearby players, or living entities when Players Only is disabled.
-- Ambience applies a configurable client gamma value and restores the previous gamma when turned off.
-- CustomHand scales and horizontally offsets the first-person held item render.
-- World overlays use Fabric's AFTER_ENTITIES render callback and the normal depth-tested line layer; boxes are occluded by terrain.
+- ItemESP3D draws depth-tested boxes around nearby dropped items and optionally experience orbs.
+- Ambience applies a configurable client gamma value within Minecraft's normal gamma range and restores the previous value when turned off.
+- CustomHand scales and horizontally offsets the first-person held-item render.
+- Crop and item overlays use Fabric's AFTER_ENTITIES render callback and the normal depth-tested line layer; boxes are occluded by terrain.
 
 ### PVE
 - AutoMine continuously mines the block under the crosshair and supports an optional require-attack-key setting.
@@ -57,11 +57,8 @@ A client-side Fabric mod for Minecraft 1.21.4.
 - Profile shortcuts are stored in `config/lacmi-server-helpers.properties`; no unknown server-specific commands are assumed.
 
 ### Combat
-- TriggerBot attacks a visible player under the crosshair when the normal attack key is held.
-- AimAssist smoothly adjusts the view toward a visible nearby player while the attack key is held.
-- KillAura targets the nearest visible player in range and attacks while the normal attack key is held.
-- Combat helpers use the normal client interaction manager and vanilla attack cooldown. They do not bypass server checks or send custom combat packets.
-- All Combat modules are disabled by default.
+- The Combat tab and its planned module cards are present in the Click GUI.
+- TriggerBot, AimAssist and KillAura remain non-functional placeholders.
 
 ### HUD
 - Lacmi watermark.

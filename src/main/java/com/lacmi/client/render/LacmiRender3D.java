@@ -13,21 +13,20 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.VertexRendering;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.ExperienceOrbEntity;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * Shared Minecraft world renderer used by LacmiClient Render modules.
+ * Shared world-space renderer for LacmiClient.
  *
- * This is the vanilla world-render pass (stage 5). The following project
- * stage will add additional visuals to the separate Lacmi 2D drawing layer.
+ * Stage 5 uses Minecraft's normal world-render callback. Stage 6 will add
+ * independent effects drawn through LacmiRender2D.
  *
- * The line layer keeps the normal depth test enabled. Entity boxes and crop
- * outlines are occluded by solid terrain rather than being forced through
- * walls.
+ * The line layer keeps the normal depth test enabled, so crop and dropped
+ * item outlines are occluded by solid terrain.
  */
 public final class LacmiRender3D {
     private static boolean initialized;
@@ -46,9 +45,9 @@ public final class LacmiRender3D {
 
     private static void renderWorld(WorldRenderContext context) {
         boolean renderCrops = ModuleManager.isEnabled("crop_esp_3d");
-        boolean renderEntities = ModuleManager.isEnabled("entity_esp_3d");
+        boolean renderItems = ModuleManager.isEnabled("item_esp_3d");
 
-        if ((!renderCrops && !renderEntities)
+        if ((!renderCrops && !renderItems)
                 || context.world() == null
                 || context.camera() == null) {
             return;
@@ -76,8 +75,8 @@ public final class LacmiRender3D {
                 renderMatureCrops(context, matrices, lineConsumer);
             }
 
-            if (renderEntities) {
-                renderLivingEntityBoxes(
+            if (renderItems) {
+                renderDroppedItems(
                         context,
                         matrices,
                         lineConsumer,
@@ -130,60 +129,56 @@ public final class LacmiRender3D {
         }
     }
 
-    private static void renderLivingEntityBoxes(
+    private static void renderDroppedItems(
             WorldRenderContext context,
             MatrixStack matrices,
             VertexConsumer lineConsumer,
             Vec3d cameraPosition
     ) {
         double range = ModuleManager
-                .getNumberSetting("entity_esp_3d", "range")
+                .getNumberSetting("item_esp_3d", "range")
                 .map(NumberSetting::getValue)
-                .orElse(32.0D);
+                .orElse(24.0D);
 
-        boolean playersOnly = ModuleManager
-                .getBooleanSetting("entity_esp_3d", "players_only")
+        boolean includeExperienceOrbs = ModuleManager
+                .getBooleanSetting("item_esp_3d", "include_xp")
                 .map(BooleanSetting::getValue)
                 .orElse(true);
 
         double rangeSquared = range * range;
 
         for (Entity entity : context.world().getEntities()) {
-            if (!(entity instanceof LivingEntity livingEntity)
-                    || !livingEntity.isAlive()
-                    || livingEntity.isRemoved()
-                    || entity == context.camera().getFocusedEntity()) {
+            if (entity == context.camera().getFocusedEntity()
+                    || entity.squaredDistanceTo(cameraPosition) > rangeSquared) {
                 continue;
             }
 
-            if (playersOnly && !(entity instanceof PlayerEntity)) {
-                continue;
-            }
+            if (entity instanceof ItemEntity itemEntity) {
+                if (itemEntity.getStack().isEmpty()) {
+                    continue;
+                }
 
-            if (entity.squaredDistanceTo(cameraPosition) > rangeSquared) {
-                continue;
-            }
-
-            Box bounds = entity.getBoundingBox().expand(0.035D);
-
-            if (entity instanceof PlayerEntity) {
                 VertexRendering.drawBox(
                         matrices,
                         lineConsumer,
-                        bounds,
-                        0.98F,
-                        0.32F,
-                        0.38F,
-                        0.96F
-                );
-            } else {
-                VertexRendering.drawBox(
-                        matrices,
-                        lineConsumer,
-                        bounds,
-                        0.35F,
-                        0.72F,
+                        itemEntity.getBoundingBox().expand(0.06D),
+                        0.36F,
+                        0.78F,
                         1.0F,
+                        0.92F
+                );
+
+                continue;
+            }
+
+            if (includeExperienceOrbs && entity instanceof ExperienceOrbEntity) {
+                VertexRendering.drawBox(
+                        matrices,
+                        lineConsumer,
+                        entity.getBoundingBox().expand(0.08D),
+                        0.35F,
+                        1.0F,
+                        0.52F,
                         0.92F
                 );
             }
