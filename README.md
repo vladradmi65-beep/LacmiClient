@@ -30,9 +30,10 @@ A client-side Fabric mod for Minecraft 1.21.4.
 ### Render
 - CropESP3D draws depth-tested 3D outline boxes around nearby mature vanilla crops.
 - ItemESP3D draws depth-tested boxes around nearby dropped items and optionally experience orbs.
-- Ambience applies a configurable client gamma value within Minecraft's normal gamma range and restores the previous value when turned off.
+- Ambience is a local weather overlay with OFF, SNOW, BLIZZARD, RAIN and THUNDER modes plus adjustable intensity. Snow and blizzard also spawn vanilla snowflake particles around the local player. It does not change server-side weather or Minecraft's gamma option.
 - CustomHand scales and horizontally offsets the first-person held-item render.
 - Crop and item overlays use Fabric's AFTER_ENTITIES render callback and the normal depth-tested line layer; boxes are occluded by terrain.
+- NewYearTheme adds winter decorations to the Click GUI, main menu and watermark.
 
 ### PVE
 - AutoMine continuously mines the block under the crosshair and supports an optional require-attack-key setting.
@@ -80,9 +81,12 @@ Move a HUD element from chat:
 ### Settings
 Each module can expose strongly typed Boolean or Number settings. Up to two settings are shown in its Click GUI card; click the left or right side of a setting row to adjust it.
 
-## Planned
-- Stage 6: additional visuals drawn through the project's own Lacmi 2D renderer.
-- Stage 7: full feature and rendering checks plus the New Year theme and seasonal effects.
+## Rendering audit and diagnostics
+- The Lacmi 2D drawing facade includes rectangles, rounded panels, outlines, gradients and pixel-art snowflakes.
+- The HUD callback draws weather overlays before optional HUD modules, so Ambience can still display its local weather effect when the vanilla HUD is hidden.
+- Click GUI cards are clipped and scrollable; category tabs fit on compact screen heights.
+- `/lacmi diagnostics` reports module counts, enabled and planned modules, HUD/world renderer registration and the selected local weather mode.
+- Combat automation cards remain intentionally unimplemented and are shown as SOON rather than appearing functional.
 
 ## Build
 
