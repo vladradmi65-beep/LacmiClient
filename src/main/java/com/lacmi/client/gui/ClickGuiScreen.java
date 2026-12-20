@@ -56,6 +56,7 @@ public final class ClickGuiScreen extends Screen {
     private int maximumScrollOffset;
     private int scrollOffset;
     private Module bindingModule;
+    private boolean bindingError;
 
     public ClickGuiScreen() {
         super(Text.literal("LacmiClient"));
@@ -95,12 +96,14 @@ public final class ClickGuiScreen extends Screen {
                     panelY + panelHeight - 66,
                     panelWidth - 36,
                     28,
-                    0xF02D3D5A
+                    bindingError ? 0xF04A2D36 : 0xF02D3D5A
             );
             LacmiRender2D.text(
                     context,
                     textRenderer,
-                    "PRESS A KEY FOR " + bindingModule.getName() + "  •  ESC TO CANCEL",
+                    bindingError
+                            ? "KEY UNAVAILABLE — TRY ANOTHER  •  BACKSPACE CLEARS  •  ESC CANCELS"
+                            : "PRESS A KEY FOR " + bindingModule.getName() + "  •  BACKSPACE CLEAR  •  ESC CANCEL",
                     panelX + 30,
                     panelY + panelHeight - 56,
                     0xFFFFFFFF
@@ -535,13 +538,18 @@ public final class ClickGuiScreen extends Screen {
             Module module = modules.get(index);
 
             if (button == 1) {
-                client.setScreen(new ModuleSettingsScreen(module, this));
+                if ("macros".equals(module.getId())) {
+                    client.setScreen(new MacroSettingsScreen(this));
+                } else {
+                    client.setScreen(new ModuleSettingsScreen(module, this));
+                }
                 return true;
             }
 
             if (button == 2) {
                 if (module.isImplemented()) {
                     bindingModule = module;
+                    bindingError = false;
                 }
                 return true;
             }
@@ -572,11 +580,23 @@ public final class ClickGuiScreen extends Screen {
         if (bindingModule != null) {
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
                 bindingModule = null;
+                bindingError = false;
                 return true;
             }
 
-            ModuleKeybindManager.setBind(bindingModule, keyCode);
-            bindingModule = null;
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE) {
+                ModuleKeybindManager.clearBind(bindingModule);
+                bindingModule = null;
+                bindingError = false;
+                return true;
+            }
+
+            if (ModuleKeybindManager.setBind(bindingModule, keyCode)) {
+                bindingModule = null;
+                bindingError = false;
+            } else {
+                bindingError = true;
+            }
             return true;
         }
 

@@ -11,7 +11,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Properties;
@@ -59,9 +58,18 @@ public final class MacroManager {
         }
     }
 
+    public static boolean hasMacro(int keyCode) {
+        return MACROS.containsKey(keyCode);
+    }
+
     public static boolean setMacro(int keyCode, String message) {
         String normalized = normalizeMessage(message);
-        if (keyCode < 0 || normalized == null) return false;
+        boolean keyAlreadyUsedByModule = ModuleManager.getModules().stream()
+                .anyMatch(module -> module.getKeyCode() == keyCode);
+        if (keyCode < 0
+                || keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT
+                || keyAlreadyUsedByModule
+                || normalized == null) return false;
         MACROS.put(keyCode, normalized);
         PREVIOUSLY_DOWN.remove(keyCode);
         save();

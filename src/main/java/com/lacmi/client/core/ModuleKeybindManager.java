@@ -1,6 +1,7 @@
 package com.lacmi.client.core;
 
 import com.lacmi.client.config.KeyCodeUtil;
+import com.lacmi.client.feature.misc.MacroManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
@@ -40,21 +41,59 @@ public final class ModuleKeybindManager {
             System.err.println("[LacmiClient] Could not load keybinds: " + exception.getMessage());
         }
 
+        Set<Integer> claimedKeys = new HashSet<>();
         for (Module module : ModuleManager.getModules()) {
             String stored = VALUES.getProperty(module.getId());
             if (stored == null) continue;
             try {
-                module.setKeyCode(Integer.parseInt(stored));
+                int keyCode = Integer.parseInt(stored);
+                if (!module.isImplemented()
+                        || keyCode < 0
+                        || keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT
+                        || MacroManager.hasMacro(keyCode)
+                        || !claimedKeys.add(keyCode)) {
+                    module.setKeyCode(-1);
+                    VALUES.remove(module.getId());
+                    continue;
+                }
+                module.setKeyCode(keyCode);
             } catch (NumberFormatException ignored) {
                 module.setKeyCode(-1);
+                VALUES.remove(module.getId());
             }
         }
+        save();
     }
 
-    public static void setBind(Module module, int keyCode) {
-        if (module == null || !module.isImplemented() || keyCode < 0) return;
+    public static boolean setBind(Module module, int keyCode) {
+        if (module == null
+                || !module.isImplemented()
+                || keyCode < 0
+                || keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT
+                || MacroManager.hasMacro(keyCode)) {
+            return false;
+        }
+
+        for (Module other : ModuleManager.getModules()) {
+            if (other != module && other.getKeyCode() == keyCode) {
+                other.setKeyCode(-1);
+                VALUES.remove(other.getId());
+            }
+        }
+
         module.setKeyCode(keyCode);
         VALUES.setProperty(module.getId(), Integer.toString(keyCode));
+        PREVIOUSLY_DOWN.remove(keyCode);
+        save();
+        return true;
+    }
+
+    public static void clearBind(Module module) {
+        if (module == null) return;
+        int oldKey = module.getKeyCode();
+        module.setKeyCode(-1);
+        VALUES.remove(module.getId());
+        PREVIOUSLY_DOWN.remove(oldKey);
         save();
     }
 

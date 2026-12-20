@@ -1,6 +1,7 @@
 package com.lacmi.client;
 
 import com.lacmi.client.config.HudConfig;
+import com.lacmi.client.config.ModuleConfig;
 import com.lacmi.client.config.ServerHelperConfig;
 import com.lacmi.client.core.ModuleManager;
 import com.lacmi.client.feature.misc.EventHelper;
@@ -46,10 +47,11 @@ public final class LacmiClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ModuleManager.initialize();
+        ModuleConfig.load();
         HudConfig.load();
         ServerHelperConfig.load();
-        ModuleKeybindManager.load();
         MacroManager.initialize();
+        ModuleKeybindManager.load();
 
         registerKeyBindings();
         registerClientTickHandlers();

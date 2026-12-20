@@ -1,6 +1,7 @@
 package com.lacmi.client.core;
 
 import com.lacmi.client.setting.ModuleSetting;
+import com.lacmi.client.config.ModuleConfig;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -44,6 +45,7 @@ public final class Module {
             throw new IllegalArgumentException("Module setting cannot be null.");
         }
 
+        setting.setChangeListener(ModuleConfig::save);
         settings.add(setting);
         return this;
     }
@@ -85,14 +87,13 @@ public final class Module {
     }
 
     public void setEnabled(boolean enabled) {
-        if (implemented) {
+        if (implemented && this.enabled != enabled) {
             this.enabled = enabled;
+            ModuleConfig.save();
         }
     }
 
     public void toggle() {
-        if (implemented) {
-            enabled = !enabled;
-        }
+        setEnabled(!enabled);
     }
 }

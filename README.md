@@ -100,6 +100,8 @@ Each module can expose strongly typed Boolean or Number settings. Up to two sett
 - Click GUI cards are clipped and scrollable; tab hitboxes use the same spacing as their rendered labels.
 - In the module list, left-click toggles a feature, right-click opens its settings screen, and middle-click waits for a key to bind that module.
 - Module keybinds are saved in `config/lacmi-module-keybinds.properties`; macros are saved in `config/lacmi-macros.properties`.
+- Module enable states and typed settings (booleans, numbers and modes) are saved in `config/lacmi-modules.properties` and restored at startup.
+- Right-clicking the Macros card opens a dedicated macro manager with editable key/action fields and one-click removal.
 - `/lacmi diagnostics` reports module counts, enabled and planned modules, HUD/world renderer registration and the selected local weather mode.
 - World weather effects and HUD panels are client-side. Server commands only work when the joined server implements them; a client mod cannot grant server permissions or make an unsupported command exist.
 - Combat automation cards remain intentionally unimplemented and are shown as SOON rather than appearing functional.

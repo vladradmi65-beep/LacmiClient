@@ -50,7 +50,11 @@ public final class NumberSetting extends ModuleSetting {
     public void setValue(double requestedValue) {
         double clamped = Math.max(minimum, Math.min(maximum, requestedValue));
         double stepsFromMinimum = Math.round((clamped - minimum) / step);
-        value = Math.max(minimum, Math.min(maximum, minimum + stepsFromMinimum * step));
+        double next = Math.max(minimum, Math.min(maximum, minimum + stepsFromMinimum * step));
+        if (Math.abs(value - next) > 0.0000001D) {
+            value = next;
+            notifyChanged();
+        }
     }
 
     @Override

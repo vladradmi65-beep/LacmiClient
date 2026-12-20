@@ -29,7 +29,10 @@ public final class ModeSetting extends ModuleSetting {
     public void setValue(String value) {
         if (value == null) return;
         int index = modes.indexOf(value.toUpperCase(Locale.ROOT));
-        if (index >= 0) selectedIndex = index;
+        if (index >= 0 && selectedIndex != index) {
+            selectedIndex = index;
+            notifyChanged();
+        }
     }
 
     @Override
@@ -40,6 +43,9 @@ public final class ModeSetting extends ModuleSetting {
 
     @Override
     public void adjust(int direction) {
-        if (direction != 0) selectedIndex = Math.floorMod(selectedIndex + Integer.signum(direction), modes.size());
+        if (direction != 0) {
+            selectedIndex = Math.floorMod(selectedIndex + Integer.signum(direction), modes.size());
+            notifyChanged();
+        }
     }
 }

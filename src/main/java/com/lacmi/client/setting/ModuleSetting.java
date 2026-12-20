@@ -10,6 +10,7 @@ public abstract class ModuleSetting {
     private final String id;
     private final String name;
     private final String description;
+    private Runnable changeListener = () -> { };
 
     protected ModuleSetting(String id, String name, String description) {
         this.id = id;
@@ -27,6 +28,14 @@ public abstract class ModuleSetting {
 
     public String getDescription() {
         return description;
+    }
+
+    public final void setChangeListener(Runnable changeListener) {
+        this.changeListener = changeListener == null ? () -> { } : changeListener;
+    }
+
+    protected final void notifyChanged() {
+        changeListener.run();
     }
 
     public abstract String getDisplayValue();

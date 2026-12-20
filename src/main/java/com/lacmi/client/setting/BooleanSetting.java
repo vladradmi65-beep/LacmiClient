@@ -16,11 +16,14 @@ public final class BooleanSetting extends ModuleSetting {
     }
 
     public void setValue(boolean value) {
-        this.value = value;
+        if (this.value != value) {
+            this.value = value;
+            notifyChanged();
+        }
     }
 
     public void toggle() {
-        value = !value;
+        setValue(!value);
     }
 
     @Override
