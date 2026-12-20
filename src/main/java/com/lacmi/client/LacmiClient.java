@@ -10,6 +10,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -75,9 +76,9 @@ public final class LacmiClient implements ClientModInitializer {
             dispatcher.register(literal("lacmi")
                     .then(literal("hud")
                             .then(literal("set")
-                                    .then(argument("element", StringArgumentType.word())
-                                            .then(argument("x", IntegerArgumentType.integer(0))
-                                                    .then(argument("y", IntegerArgumentType.integer(0))
+                                    .then(argument<FabricClientCommandSource, String>("element", StringArgumentType.word())
+                                            .then(argument<FabricClientCommandSource, Integer>("x", IntegerArgumentType.integer(0))
+                                                    .then(argument<FabricClientCommandSource, Integer>("y", IntegerArgumentType.integer(0))
                                                             .executes(context -> {
                                                                 String element = StringArgumentType
                                                                         .getString(context, "element")
